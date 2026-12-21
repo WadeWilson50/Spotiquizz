@@ -14,7 +14,7 @@
       --accent: #38bdf8;
       --accent-hover: #0ea5e9;
       --spotify: #1db954;
-      ---hover: #1ed760;
+      --spotify-hover: #1ed760;
       --success: #22c55e;
       --danger: #ef4444;
       --text: #f8fafc;
@@ -265,18 +265,18 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, push, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // 🔧 1. REMPLACE PAR TA CONFIG FIREBASE
+    // 1. CONFIG FIREBASE
     const firebaseConfig = {
-      apiKey: "TON_API_KEY",
-      authDomain: "TON_PROJET.firebaseapp.com",
-      databaseURL: "https://TON_PROJET-default-rtdb.europe-west1.firebasedatabase.app",
-      projectId: "TON_PROJET",
-      storageBucket: "TON_PROJET.appspot.com",
-      messagingSenderId: "000000000000",
-      appId: "1:000000000000:web:000000000000"
+      apiKey: "AIzaSyBFRtr6HFCucGNH2brMafUr6m2LGfHsmE0",
+      authDomain: "spotiquizz-5a325.firebaseapp.com",
+      databaseURL: "https://spotiquizz-5a325-default-rtdb.europe-west1.firebasedatabase.app",
+      projectId: "spotiquizz-5a325",
+      storageBucket: "spotiquizz-5a325.firebasestorage.app",
+      messagingSenderId: "1007236681393",
+      appId: "1:1007236681393:web:1705211d4107d687ea5c90"
     };
 
-    // 🔧 2. REMPLACE PAR TON CLIENT ID SPOTIFY
+    // 2. CLIENT ID SPOTIFY
     const SPOTIFY_CLIENT_ID = "b1fa52d220c94c389663ebf6587aefe2";
     const REDIRECT_URI = window.location.origin + window.location.pathname;
     const SPOTIFY_SCOPES = "streaming user-read-email user-read-private playlist-read-private playlist-read-collaborative user-modify-playback-state";
