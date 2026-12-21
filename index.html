@@ -276,9 +276,9 @@
       appId: "1:1007236681393:web:1705211d4107d687ea5c90"
     };
 
-    // 2. CLIENT ID SPOTIFY
+    // 2. CLIENT ID SPOTIFY & REDIRECT URI FIXÉE
     const SPOTIFY_CLIENT_ID = "b1fa52d220c94c389663ebf6587aefe2";
-    const REDIRECT_URI = window.location.origin + window.location.pathname;
+    const REDIRECT_URI = "https://wadewilson50.github.io/Spotiquizz/";
     const SPOTIFY_SCOPES = "streaming user-read-email user-read-private playlist-read-private playlist-read-collaborative user-modify-playback-state";
 
     const app = initializeApp(firebaseConfig);
@@ -397,20 +397,38 @@
       return match ? match[1] : null;
     }
 
-    // Chargement des titres depuis l'API Spotify
+    // Chargement des titres depuis l'API Spotify avec diagnostic détaillé
     async function loadSpotifyPlaylist(url) {
       const playlistId = extractPlaylistId(url);
       if (!playlistId) return alert("Lien de playlist Spotify invalide.");
       const infoEl = document.getElementById("playlist-info");
+
+      if (playlistId.startsWith("37i9d")) {
+        infoEl.textContent = "❌ Spotify bloque ses playlists officielles (37i9d...). Copie ses titres dans une nouvelle playlist sur ton compte.";
+        infoEl.style.color = "var(--danger)";
+        return;
+      }
+
       infoEl.textContent = "Chargement des titres...";
+      infoEl.style.color = "var(--muted)";
 
       try {
         const res = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=100`, {
           headers: { Authorization: `Bearer ${spotifyToken}` }
         });
-        if (!res.ok) throw new Error("Impossible de lire la playlist (vérifie qu'elle est publique et ta connexion).");
-        const data = await res.json();
 
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          if (res.status === 401) {
+            localStorage.removeItem("spotify_access_token");
+            spotifyToken = null;
+            document.getElementById("btn-spotify-login").classList.remove("hidden");
+            throw new Error("Session expirée (401). Reconnecte-toi à Spotify.");
+          }
+          throw new Error(`Erreur ${res.status} : ${errBody?.error?.message || res.statusText}`);
+        }
+
+        const data = await res.json();
         const loaded = data.items
           .map(item => item.track)
           .filter(t => t && t.uri && t.name && t.artists?.length)
