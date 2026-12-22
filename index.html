@@ -186,6 +186,7 @@
       <div id="spotify-playlist-section" class="hidden" style="margin-top:0.75rem;">
         <input type="text" id="input-playlist-url" placeholder="Colle le lien d'une playlist Spotify..." />
         <button id="btn-load-playlist" class="secondary" style="margin-top:0;">Charger la playlist</button>
+        <button id="btn-load-liked" class="secondary" style="margin-top:0.4rem;">❤️ Charger mes Titres likés</button>
         <p id="playlist-info" class="status" style="margin-top:0.5rem;"></p>
       </div>
     </div>
@@ -279,7 +280,7 @@
     // 2. CLIENT ID SPOTIFY & REDIRECT URI FIXÉE
     const SPOTIFY_CLIENT_ID = "b1fa52d220c94c389663ebf6587aefe2";
     const REDIRECT_URI = "https://wadewilson50.github.io/Spotiquizz/";
-    const SPOTIFY_SCOPES = "streaming user-read-email user-read-private playlist-read-private playlist-read-collaborative user-modify-playback-state";
+    const SPOTIFY_SCOPES = "streaming user-read-email user-read-private user-library-read playlist-read-private playlist-read-collaborative user-modify-playback-state";
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -397,7 +398,7 @@
       return match ? match[1] : null;
     }
 
-    // Chargement des titres depuis l'API Spotify avec diagnostic détaillé
+    // Chargement des titres depuis une playlist Spotify (endpoint /items)
     async function loadSpotifyPlaylist(url) {
       const playlistId = extractPlaylistId(url);
       if (!playlistId) return alert("Lien de playlist Spotify invalide.");
@@ -413,7 +414,7 @@
       infoEl.style.color = "var(--muted)";
 
       try {
-        const res = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/tracks?limit=100`, {
+        const res = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/items?limit=100`, {
           headers: { Authorization: `Bearer ${spotifyToken}` }
         });
 
@@ -429,8 +430,8 @@
         }
 
         const data = await res.json();
-        const loaded = data.items
-          .map(item => item.track)
+        const loaded = (data.items || [])
+          .map(entry => entry.item || entry.track)
           .filter(t => t && t.uri && t.name && t.artists?.length)
           .map(t => ({
             title: t.name,
@@ -442,6 +443,43 @@
 
         playlistTracks = loaded;
         infoEl.textContent = `✅ ${loaded.length} titres chargés avec succès !`;
+        infoEl.style.color = "var(--success)";
+      } catch (err) {
+        infoEl.textContent = `❌ ${err.message}`;
+        infoEl.style.color = "var(--danger)";
+      }
+    }
+
+    // Chargement des Titres likés Spotify (/v1/me/tracks)
+    async function loadLikedTracks() {
+      const infoEl = document.getElementById("playlist-info");
+      infoEl.textContent = "Chargement de tes Titres likés...";
+      infoEl.style.color = "var(--muted)";
+
+      try {
+        const res = await fetch("https://api.spotify.com/v1/me/tracks?limit=50", {
+          headers: { Authorization: `Bearer ${spotifyToken}` }
+        });
+
+        if (!res.ok) {
+          const errBody = await res.json().catch(() => ({}));
+          throw new Error(`Erreur ${res.status} : ${errBody?.error?.message || res.statusText} (reconnecte-toi si le scope user-library-read vient d'être ajouté)`);
+        }
+
+        const data = await res.json();
+        const loaded = (data.items || [])
+          .map(entry => entry.track)
+          .filter(t => t && t.uri && t.name && t.artists?.length)
+          .map(t => ({
+            title: t.name,
+            artist: t.artists.map(a => a.name).join(", "),
+            uri: t.uri
+          }));
+
+        if (loaded.length < 4) throw new Error("Il faut au moins 4 titres likés pour générer un QCM.");
+
+        playlistTracks = loaded;
+        infoEl.textContent = `✅ ${loaded.length} titres likés chargés avec succès !`;
         infoEl.style.color = "var(--success)";
       } catch (err) {
         infoEl.textContent = `❌ ${err.message}`;
@@ -525,6 +563,7 @@
     document.getElementById("btn-load-playlist").onclick = () => {
       loadSpotifyPlaylist(document.getElementById("input-playlist-url").value.trim());
     };
+    document.getElementById("btn-load-liked").onclick = loadLikedTracks;
     document.getElementById("btn-pause-audio").onclick = () => {
       if (spotifyPlayer) spotifyPlayer.togglePlay();
     };
