@@ -11,8 +11,6 @@
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- SDK Officiel Spotify Web Playback -->
   <script src="https://sdk.scdn.co/spotify-player.js"></script>
-  <!-- SDK Google Cast Web Sender -->
-  <script src="https://www.gstatic.com/cv/js/sender/v1/cast_sender.js?loadCastFramework=1"></script>
   <style>
     :root {
       --bg-1: #0b1120;
@@ -127,14 +125,6 @@
       background: linear-gradient(135deg, var(--spotify), #16a34a);
       color: #052e16;
       box-shadow: 0 4px 14px rgba(29, 185, 84, 0.35);
-    }
-    button.cast-btn {
-      background: linear-gradient(135deg, #6366f1, #8b5cf6);
-      color: #fff;
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      gap: 0.5rem;
     }
     button.small-btn {
       width: auto;
@@ -546,7 +536,7 @@
   <div id="view-home" class="card">
     <img src="logo.png" alt="Logo Spotiquizz" class="app-logo" />
     <h1>Spotiquizz</h1>
-    <p class="status">Le blind test familial connecté à Spotify Premium & Google Home.</p>
+    <p class="status">Le blind test familial connecté à Spotify Premium & Spotify Connect.</p>
     <button id="btn-create">Créer un salon (Hôte)</button>
     <button id="btn-go-join" class="secondary">Rejoindre un salon</button>
     <button id="btn-install-pwa" class="secondary hidden" style="margin-top:0.75rem;">📲 Installer l'application</button>
@@ -558,8 +548,22 @@
     <div id="host-room-code" class="room-code">----</div>
     <div id="qrcode"></div>
 
-    <button id="btn-cast" class="cast-btn">📺 Caster sur Google Home / TV</button>
-    <p id="cast-hint" class="status" style="font-size:0.8rem;"></p>
+    <!-- Mini Lecteur Spotify Connect -->
+    <div class="spotify-box" style="padding: 0.75rem 1rem; margin: 0.75rem 0; background: rgba(29, 185, 84, 0.1); border-color: rgba(29, 185, 84, 0.35);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
+        <strong style="font-size:0.85rem; color:var(--spotify);">🔊 Sortie Audio (Spotify Connect)</strong>
+        <button type="button" id="btn-refresh-devices" class="small-btn secondary" style="padding:0.25rem 0.55rem; font-size:0.75rem;">🔄 Actualiser</button>
+      </div>
+      <select id="select-audio-device" style="margin:0 0 0.5rem; font-size:0.88rem; padding:0.55rem;">
+        <option value="">Connecte-toi à Spotify pour voir les appareils</option>
+      </select>
+      <div style="display:flex; align-items:center; gap:0.65rem;">
+        <button type="button" id="btn-mini-playpause" class="small-btn spotify-btn" style="min-width:105px;">⏸️ Pause</button>
+        <span style="font-size:0.8rem;">🔉</span>
+        <input type="range" id="input-volume" min="0" max="100" value="80" style="margin:0; padding:0; accent-color:var(--spotify);" />
+        <span id="volume-label" style="font-size:0.78rem; color:var(--muted); min-width:34px;">80%</span>
+      </div>
+    </div>
 
     <div class="spotify-box">
       <div style="display:flex; justify-content:space-between; align-items:center;">
@@ -651,7 +655,7 @@
     <div class="timer-wrapper"><div id="host-timer-bar" class="timer-bar"></div></div>
 
     <div style="display:flex; gap:0.5rem; margin:0.65rem 0;">
-      <button id="btn-pause-audio" class="secondary" style="margin:0;">⏸️ Pause / Reprendre</button>
+      <button id="btn-pause-audio" class="secondary" style="margin:0;">⏸️ Pause</button>
     </div>
 
     <div id="host-reveal-box" class="track-reveal hidden">
@@ -796,26 +800,6 @@
       document.getElementById("btn-install-pwa").classList.add("hidden");
     };
 
-    // --- GOOGLE CAST ---
-    window["__onGCastApiAvailable"] = function(isAvailable) {
-      if (isAvailable) {
-        cast.framework.CastContext.getInstance().setOptions({
-          receiverApplicationId: chrome.cast.media.DEFAULT_MEDIA_RECEIVER_APP_ID,
-          autoJoinPolicy: chrome.cast.AutoJoinPolicy.ORIGIN_SCOPED
-        });
-      }
-    };
-    document.getElementById("btn-cast").onclick = () => {
-      const hint = document.getElementById("cast-hint");
-      if (window.cast && cast.framework) {
-        cast.framework.CastContext.getInstance().requestSession()
-          .then(() => { hint.textContent = "✅ Session Cast connectée !"; })
-          .catch(() => { hint.textContent = "💡 Sur Chrome : ⋮ → Enregistrer et partager → Caster... pour envoyer l'audio vers ton Google Home Speaker ou Google TV Streamer."; });
-      } else {
-        hint.textContent = "💡 Sur Chrome : ⋮ → Enregistrer et partager → Caster...";
-      }
-    };
-
     // --- FIREBASE & SPOTIFY CONFIG ---
     const firebaseConfig = {
       apiKey: "AIzaSyBFRtr6HFCucGNH2brMafUr6m2LGfHsmE0",
@@ -828,7 +812,7 @@
     };
     const SPOTIFY_CLIENT_ID = "b1fa52d220c94c389663ebf6587aefe2";
     const REDIRECT_URI = "https://wadewilson50.github.io/Spotiquizz/";
-    const SPOTIFY_SCOPES = "streaming user-read-email user-read-private user-library-read playlist-read-private playlist-read-collaborative user-modify-playback-state";
+    const SPOTIFY_SCOPES = "streaming user-read-email user-read-private user-library-read playlist-read-private playlist-read-collaborative user-modify-playback-state user-read-playback-state";
 
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
@@ -936,7 +920,6 @@
         .filter(p => p.name && p.name.trim())
         .sort((a, b) => (b.lastPlayedAt || 0) - (a.lastPlayedAt || 0));
 
-      // Déduplication : garder le plus récent par pseudo normalisé et nettoyer les doublons en base
       const seen = new Map();
       const duplicateKeys = [];
       for (const item of entries) {
@@ -1021,6 +1004,8 @@
     let spotifyProfileName = localStorage.getItem("spotify_user_name") || "";
     let spotifyPlayer = null;
     let spotifyDeviceId = null;
+    let selectedDeviceId = null;
+    let isAudioPaused = false;
     let countdownInterval = null;
     let autoNextTimer = null;
     let playerTimerInterval = null;
@@ -1406,10 +1391,16 @@
       return false;
     }
 
-    async function spotifyFetch(url) {
-      let res = await fetch(url, { headers: { Authorization: `Bearer ${spotifyToken}` } });
+    async function spotifyFetch(url, options = {}) {
+      let res = await fetch(url, {
+        ...options,
+        headers: { ...(options.headers || {}), Authorization: `Bearer ${spotifyToken}` }
+      });
       if (res.status === 401 && await refreshSpotifyToken()) {
-        res = await fetch(url, { headers: { Authorization: `Bearer ${spotifyToken}` } });
+        res = await fetch(url, {
+          ...options,
+          headers: { ...(options.headers || {}), Authorization: `Bearer ${spotifyToken}` }
+        });
       }
       return res;
     }
@@ -1432,6 +1423,80 @@
       } catch (e) {}
     }
 
+    // --- MINI LECTEUR SPOTIFY CONNECT ---
+    async function fetchSpotifyDevices() {
+      if (!spotifyToken) return;
+      const select = document.getElementById("select-audio-device");
+      try {
+        const res = await spotifyFetch("https://api.spotify.com/v1/me/player/devices");
+        if (!res.ok) {
+          select.innerHTML = `<option value="">Reconnecte Spotify (droits appareils)</option>`;
+          return;
+        }
+        const data = await res.json();
+        const devices = data.devices || [];
+
+        select.innerHTML = "";
+        if (!devices.length) {
+          select.innerHTML = `<option value="">Aucun appareil actif (attends ou réveille Spotify)</option>`;
+          return;
+        }
+
+        devices.forEach(dev => {
+          const opt = document.createElement("option");
+          opt.value = dev.id;
+          const typeIcon = dev.type === "Speaker" ? "🔊" : dev.type === "Computer" ? "💻" : dev.type === "TV" ? "📺" : "📱";
+          opt.textContent = `${typeIcon} ${dev.name} ${dev.is_active ? "(Actif)" : ""}`;
+          if (dev.id === selectedDeviceId || (!selectedDeviceId && (dev.id === spotifyDeviceId || dev.is_active))) {
+            opt.selected = true;
+            selectedDeviceId = dev.id;
+          }
+          select.appendChild(opt);
+        });
+      } catch (e) {
+        select.innerHTML = `<option value="">Erreur de chargement des appareils</option>`;
+      }
+    }
+
+    document.getElementById("btn-refresh-devices").onclick = fetchSpotifyDevices;
+    document.getElementById("select-audio-device").onchange = (e) => {
+      selectedDeviceId = e.target.value;
+    };
+
+    function updatePlayPauseUI() {
+      const txt = isAudioPaused ? "▶️ Reprendre" : "⏸️ Pause";
+      const miniBtn = document.getElementById("btn-mini-playpause");
+      const gameBtn = document.getElementById("btn-pause-audio");
+      if (miniBtn) miniBtn.textContent = txt;
+      if (gameBtn) gameBtn.textContent = txt;
+    }
+
+    async function toggleSpotifyPlayback() {
+      const targetDevice = selectedDeviceId || spotifyDeviceId;
+      if (!targetDevice || !spotifyToken) return;
+      const endpoint = isAudioPaused ? "play" : "pause";
+      const res = await spotifyFetch(`https://api.spotify.com/v1/me/player/${endpoint}?device_id=${targetDevice}`, {
+        method: "PUT"
+      });
+      if (res.ok || res.status === 204) {
+        isAudioPaused = !isAudioPaused;
+        updatePlayPauseUI();
+      }
+    }
+
+    document.getElementById("btn-mini-playpause").onclick = toggleSpotifyPlayback;
+    document.getElementById("btn-pause-audio").onclick = toggleSpotifyPlayback;
+
+    document.getElementById("input-volume").onchange = async (e) => {
+      const vol = parseInt(e.target.value, 10);
+      document.getElementById("volume-label").textContent = `${vol}%`;
+      const targetDevice = selectedDeviceId || spotifyDeviceId;
+      if (!targetDevice || !spotifyToken) return;
+      await spotifyFetch(`https://api.spotify.com/v1/me/player/volume?volume_percent=${vol}&device_id=${targetDevice}`, {
+        method: "PUT"
+      });
+    };
+
     function initSpotifyPlayer() {
       if (!spotifyToken || !window.Spotify) return;
       spotifyPlayer = new Spotify.Player({
@@ -1441,9 +1506,11 @@
       });
       spotifyPlayer.addListener("ready", ({ device_id }) => {
         spotifyDeviceId = device_id;
+        if (!selectedDeviceId) selectedDeviceId = device_id;
         const st = document.getElementById("spotify-status");
         st.textContent = "✅ Prêt (Audio actif)";
         st.style.color = "var(--success)";
+        fetchSpotifyDevices();
       });
       spotifyPlayer.addListener("authentication_error", async () => {
         if (!await refreshSpotifyToken()) {
@@ -1462,6 +1529,7 @@
       document.getElementById("spotify-status").textContent = "Connexion audio...";
       fetchSpotifyProfileName();
       initSpotifyPlayer();
+      fetchSpotifyDevices();
     }
 
     // --- CHARGEMENT PAGINÉ PLAYLIST & TITRES LIKÉS ---
@@ -1567,13 +1635,16 @@
     }
 
     async function playSpotifySnippet(track) {
-      if (!track?.uri || !spotifyDeviceId || !spotifyToken) return;
+      const targetDevice = selectedDeviceId || spotifyDeviceId;
+      if (!track?.uri || !targetDevice || !spotifyToken) return;
       const positionMs = getSnippetStartMs(track, roundDuration, startMode);
-      await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${spotifyDeviceId}`, {
+      await spotifyFetch(`https://api.spotify.com/v1/me/player/play?device_id=${targetDevice}`, {
         method: "PUT",
-        headers: { Authorization: `Bearer ${spotifyToken}`, "Content-Type": "application/json" },
+        headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ uris: [track.uri], position_ms: positionMs })
       });
+      isAudioPaused = false;
+      updatePlayPauseUI();
     }
 
     // --- LOGIQUE DU JEU ---
@@ -1616,7 +1687,6 @@
     }
 
     document.getElementById("btn-spotify-login").onclick = redirectToSpotifyLogin;
-    document.getElementById("btn-pause-audio").onclick = () => { if (spotifyPlayer) spotifyPlayer.togglePlay(); };
     document.getElementById("btn-go-join").onclick = () => { renderSavedProfiles(); showView("join"); };
     document.getElementById("btn-back-home").onclick = () => showView("home");
     document.getElementById("btn-restart").onclick = async () => {
@@ -1645,7 +1715,6 @@
       onValue(ref(db, `rooms/${currentRoom}/players`), async (snapshot) => {
         const rawPlayers = snapshot.val() || {};
 
-        // Anti-doublon dans le salon : garder la dernière connexion par pseudo normalisé
         const byName = new Map();
         const dupIds = [];
         Object.entries(rawPlayers)
@@ -1801,7 +1870,12 @@
     document.getElementById("btn-reveal").onclick = async () => {
       roundRevealed = true;
       clearInterval(countdownInterval);
-      if (spotifyPlayer) spotifyPlayer.pause();
+      const targetDevice = selectedDeviceId || spotifyDeviceId;
+      if (targetDevice && spotifyToken) {
+        spotifyFetch(`https://api.spotify.com/v1/me/player/pause?device_id=${targetDevice}`, { method: "PUT" }).catch(() => {});
+        isAudioPaused = true;
+        updatePlayPauseUI();
+      }
       document.getElementById("host-status-title").textContent = "Réponse révélée !";
       document.getElementById("host-reveal-box").classList.remove("hidden");
       document.getElementById("btn-reveal").classList.add("hidden");
