@@ -47,7 +47,7 @@
       padding: 1.75rem;
       border-radius: 24px;
       width: 100%;
-      max-width: 540px;
+      max-width: 560px;
       text-align: center;
       box-shadow: 0 20px 50px rgba(0,0,0,0.55);
       animation: fadeUp 0.35s ease;
@@ -138,9 +138,9 @@
     }
     button.small-btn {
       width: auto;
-      padding: 0.5rem 0.75rem;
+      padding: 0.45rem 0.7rem;
       margin-top: 0;
-      font-size: 0.82rem;
+      font-size: 0.8rem;
       border-radius: 10px;
     }
 
@@ -167,19 +167,77 @@
       margin: 1rem 0;
       text-align: left;
     }
+
+    /* Blocs couleurs par thème */
+    .theme-filter-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.35rem;
+      margin-bottom: 0.65rem;
+    }
+    .theme-chip {
+      width: auto;
+      margin-top: 0;
+      padding: 0.35rem 0.7rem;
+      border-radius: 999px;
+      font-size: 0.78rem;
+      font-weight: 800;
+      border: 1px solid rgba(255,255,255,0.16);
+      background: rgba(30, 41, 59, 0.9);
+      color: var(--text);
+      box-shadow: none;
+    }
+    .theme-chip.active {
+      outline: 2px solid #fff;
+      transform: translateY(-1px);
+    }
+    .theme-group-block {
+      border-radius: 14px;
+      padding: 0.65rem 0.75rem;
+      margin-bottom: 0.65rem;
+      border: 1px solid rgba(255,255,255,0.12);
+      border-left-width: 5px;
+    }
+    .theme-group-header {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      font-size: 0.82rem;
+      font-weight: 900;
+      text-transform: uppercase;
+      letter-spacing: 0.04em;
+      margin-bottom: 0.45rem;
+    }
+    .theme-dot {
+      display: inline-block;
+      width: 11px;
+      height: 11px;
+      border-radius: 4px;
+      margin-right: 0.4rem;
+      vertical-align: middle;
+    }
     .saved-pl-item {
       display: flex;
       justify-content: space-between;
       align-items: center;
       gap: 0.5rem;
-      background: rgba(30, 41, 59, 0.8);
-      border: 1px solid rgba(148, 163, 184, 0.15);
-      padding: 0.6rem 0.75rem;
-      border-radius: 12px;
-      margin-bottom: 0.45rem;
+      background: rgba(15, 23, 42, 0.72);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      padding: 0.55rem 0.7rem;
+      border-radius: 11px;
+      margin-bottom: 0.4rem;
     }
-    .saved-pl-title { font-weight: 800; font-size: 0.92rem; }
-    .saved-pl-meta { font-size: 0.78rem; color: var(--muted); }
+    .saved-pl-item:last-child { margin-bottom: 0; }
+    .saved-pl-title { font-weight: 800; font-size: 0.9rem; }
+    .saved-pl-meta { font-size: 0.76rem; color: var(--muted); }
+    .edit-pl-box {
+      background: rgba(15, 23, 42, 0.92);
+      border: 1px solid var(--accent);
+      border-radius: 12px;
+      padding: 0.65rem;
+      margin-top: 0.4rem;
+    }
+
     .preview-box {
       margin-top: 0.65rem;
       background: rgba(15, 23, 42, 0.9);
@@ -400,19 +458,34 @@
       </div>
       <button id="btn-spotify-login" class="spotify-btn" style="margin-top:0.6rem;">Se connecter à Spotify</button>
 
-      <!-- Bibliothèque familiale partagée sur Firebase -->
+      <!-- Bibliothèque familiale partagée organisée par thème -->
       <div id="saved-playlists-section" style="margin-top:0.85rem;">
-        <div style="font-size:0.85rem; font-weight:800; color:var(--accent); margin-bottom:0.4rem;">👨‍👩‍👧‍👦 Bibliothèque familiale partagée</div>
+        <div style="font-size:0.85rem; font-weight:800; color:var(--accent); margin-bottom:0.4rem;">👨‍👩‍👧‍👦 Bibliothèque familiale par thème</div>
+        <div id="theme-filter-bar" class="theme-filter-bar"></div>
         <div id="saved-playlists-list"></div>
       </div>
 
-      <!-- Import, vérification et nommage d'une playlist -->
+      <!-- Import, vérification, thème et nommage d'une playlist -->
       <div id="spotify-playlist-section" class="hidden" style="margin-top:0.85rem; border-top:1px solid rgba(148,163,184,0.15); padding-top:0.75rem;">
         <div style="font-size:0.85rem; font-weight:800; margin-bottom:0.35rem;">➕ Importer et vérifier une nouvelle playlist</div>
         <input type="text" id="input-playlist-url" placeholder="Colle le lien d'une playlist Spotify..." />
-        <input type="text" id="input-playlist-name" placeholder="Nom de la playlist (ex: Années 90, Mangas...)" maxlength="40" />
-        <input type="text" id="input-playlist-author" placeholder="Ajoutée par (ex: Cédric, Alice, Léane)" maxlength="20" />
-        <button id="btn-load-playlist" class="secondary" style="margin-top:0;">🔍 Charger & vérifier la playlist</button>
+        <input type="text" id="input-playlist-name" placeholder="Nom de la playlist (ex: Génériques TV, Rap 90...)" maxlength="40" />
+        <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
+          <div>
+            <input type="text" id="input-playlist-theme" list="theme-suggestions" placeholder="Thème (ex: Mangas, 90s...)" maxlength="24" style="margin-bottom:0.35rem;" />
+            <datalist id="theme-suggestions">
+              <option value="Famille"></option>
+              <option value="Années 80-90"></option>
+              <option value="Rap / Urbain"></option>
+              <option value="Mangas / Séries"></option>
+              <option value="Rock / Pop"></option>
+            </datalist>
+          </div>
+          <div>
+            <input type="text" id="input-playlist-author" placeholder="Ajoutée par (ex: Cédric, Alice, Léane)" maxlength="20" style="margin-bottom:0.35rem;" />
+          </div>
+        </div>
+        <button id="btn-load-playlist" class="secondary" style="margin-top:0.25rem;">🔍 Charger & vérifier la playlist</button>
         <button id="btn-load-liked" class="secondary" style="margin-top:0.4rem;">❤️ Charger mes Titres likés</button>
         <button id="btn-save-playlist" class="spotify-btn hidden" style="margin-top:0.45rem;">💾 Sauvegarder pour toute la famille</button>
         <p id="playlist-info" class="status" style="margin-top:0.5rem;"></p>
@@ -442,6 +515,7 @@
         <label for="select-start-mode">Démarrage de l'extrait</label>
         <select id="select-start-mode">
           <option value="random" selected>🎲 Aléatoire (recommandé)</option>
+          <option value="beginning">⏮️ Début du morceau (0 s)</option>
           <option value="fixed">⏱️ Fixe à 45 secondes</option>
         </select>
       </div>
@@ -620,12 +694,34 @@
       { title: "Take On Me", artist: "a-ha", uri: null, cover: null, durationMs: null }
     ];
 
+    // Palette de couleurs par thème
+    const THEME_PALETTE = [
+      { hex: "#38bdf8", bg: "rgba(56, 189, 248, 0.12)" },
+      { hex: "#f59e0b", bg: "rgba(245, 158, 11, 0.12)" },
+      { hex: "#ec4899", bg: "rgba(236, 72, 153, 0.12)" },
+      { hex: "#a855f7", bg: "rgba(168, 85, 247, 0.12)" },
+      { hex: "#22c55e", bg: "rgba(34, 197, 94, 0.12)" },
+      { hex: "#ef4444", bg: "rgba(239, 68, 68, 0.12)" },
+      { hex: "#14b8a6", bg: "rgba(20, 184, 166, 0.12)" }
+    ];
+
+    function getThemeColor(themeName) {
+      const normalized = (themeName || "Famille").trim().toLowerCase();
+      let hash = 0;
+      for (let i = 0; i < normalized.length; i++) {
+        hash = normalized.charCodeAt(i) + ((hash << 5) - hash);
+      }
+      return THEME_PALETTE[Math.abs(hash) % THEME_PALETTE.length];
+    }
+
     let playlistTracks = [...DEFAULT_TRACKS];
     let activePlaylistKey = null;
     let activePlaylistLabel = "Démo par défaut";
     let pendingLoadedTracks = null;
     let pendingPlaylistUrl = "";
     let sharedPlaylistsCache = [];
+    let selectedThemeFilter = "ALL";
+    let editingPlaylistKey = null;
 
     let spotifyToken = localStorage.getItem("spotify_access_token") || null;
     let spotifyRefreshToken = localStorage.getItem("spotify_refresh_token") || null;
@@ -639,7 +735,7 @@
     let startMode = "random";
     let roundRevealed = false;
 
-    // --- BIBLIOTHÈQUE FAMILIALE PARTAGÉE (FIREBASE /sharedPlaylists) ---
+    // --- BIBLIOTHÈQUE FAMILIALE PARTAGÉE PAR THÈME (FIREBASE /sharedPlaylists) ---
     function selectPlaylistForGame(name, tracks, key = null) {
       playlistTracks = tracks;
       activePlaylistLabel = name;
@@ -665,42 +761,140 @@
       box.classList.remove("hidden");
     }
 
-    function renderSharedPlaylists() {
-      const listEl = document.getElementById("saved-playlists-list");
-      if (!sharedPlaylistsCache.length) {
-        listEl.innerHTML = `<p class="status" style="margin:0.2rem 0;">Aucune playlist partagée pour l'instant. Ajoutez-en une !</p>`;
+    function renderThemeFilterBar() {
+      const bar = document.getElementById("theme-filter-bar");
+      const themes = [...new Set(sharedPlaylistsCache.map(pl => (pl.theme || "Famille").trim() || "Famille"))];
+      if (!themes.length) {
+        bar.innerHTML = "";
         return;
       }
+      const allBtn = document.createElement("button");
+      allBtn.className = `theme-chip ${selectedThemeFilter === "ALL" ? "active" : ""}`;
+      allBtn.textContent = `Tous (${sharedPlaylistsCache.length})`;
+      allBtn.onclick = () => { selectedThemeFilter = "ALL"; renderSharedPlaylists(); };
+      bar.innerHTML = "";
+      bar.appendChild(allBtn);
+
+      themes.forEach((th) => {
+        const col = getThemeColor(th);
+        const btn = document.createElement("button");
+        btn.className = `theme-chip ${selectedThemeFilter === th ? "active" : ""}`;
+        btn.style.borderColor = col.hex;
+        btn.style.background = col.bg;
+        btn.innerHTML = `<span class="theme-dot" style="background:${col.hex}"></span>${th}`;
+        btn.onclick = () => {
+          selectedThemeFilter = selectedThemeFilter === th ? "ALL" : th;
+          renderSharedPlaylists();
+        };
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderSharedPlaylists() {
+      renderThemeFilterBar();
+      const listEl = document.getElementById("saved-playlists-list");
+      const filtered = selectedThemeFilter === "ALL"
+        ? sharedPlaylistsCache
+        : sharedPlaylistsCache.filter(pl => ((pl.theme || "Famille").trim() || "Famille") === selectedThemeFilter);
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<p class="status" style="margin:0.2rem 0;">Aucune playlist dans ce thème.</p>`;
+        return;
+      }
+
+      // Regrouper par thème
+      const grouped = new Map();
+      filtered.forEach((pl) => {
+        const themeName = (pl.theme || "Famille").trim() || "Famille";
+        if (!grouped.has(themeName)) grouped.set(themeName, []);
+        grouped.get(themeName).push(pl);
+      });
+
       listEl.innerHTML = "";
-      sharedPlaylistsCache.forEach((pl) => {
-        const tracks = Array.isArray(pl.tracks) ? pl.tracks : [];
-        const isActive = activePlaylistKey === pl.key || (activePlaylistLabel === pl.name && playlistTracks.length === tracks.length);
-        const authorTxt = pl.addedBy ? ` • par ${pl.addedBy}` : "";
-        const row = document.createElement("div");
-        row.className = "saved-pl-item";
-        row.style.borderColor = isActive ? "var(--accent)" : "rgba(148, 163, 184, 0.15)";
-        row.innerHTML = `
-          <div>
-            <div class="saved-pl-title">${isActive ? "🎧 " : ""}${pl.name}</div>
-            <div class="saved-pl-meta">${tracks.length} titres${authorTxt}</div>
-          </div>
-          <div style="display:flex; gap:0.35rem;">
-            <button class="small-btn" data-use="${pl.key}">${isActive ? "Sélectionnée" : "Choisir"}</button>
-            <button class="small-btn secondary" data-del="${pl.key}" title="Supprimer">🗑️</button>
+      grouped.forEach((items, themeName) => {
+        const col = getThemeColor(themeName);
+        const block = document.createElement("div");
+        block.className = "theme-group-block";
+        block.style.background = col.bg;
+        block.style.borderColor = col.hex;
+        block.style.borderLeftColor = col.hex;
+
+        block.innerHTML = `
+          <div class="theme-group-header" style="color:${col.hex}">
+            <span><span class="theme-dot" style="background:${col.hex}"></span>${themeName}</span>
+            <span style="opacity:0.85;">${items.length}</span>
           </div>
         `;
-        row.querySelector(`[data-use="${pl.key}"]`).onclick = () => {
-          selectPlaylistForGame(pl.name, tracks, pl.key);
-        };
-        row.querySelector(`[data-del="${pl.key}"]`).onclick = async () => {
-          await remove(ref(db, `sharedPlaylists/${pl.key}`));
-          if (activePlaylistKey === pl.key) {
-            activePlaylistKey = null;
-            activePlaylistLabel = "Démo par défaut";
-            playlistTracks = [...DEFAULT_TRACKS];
+
+        items.forEach((pl) => {
+          const tracks = Array.isArray(pl.tracks) ? pl.tracks : [];
+          const isActive = activePlaylistKey === pl.key || (activePlaylistLabel === pl.name && playlistTracks.length === tracks.length);
+          const authorTxt = pl.addedBy ? ` • par ${pl.addedBy}` : "";
+          const isEditing = editingPlaylistKey === pl.key;
+
+          const row = document.createElement("div");
+          row.className = "saved-pl-item";
+          if (isActive) row.style.borderColor = col.hex;
+
+          if (isEditing) {
+            row.style.flexDirection = "column";
+            row.style.alignItems = "stretch";
+            row.innerHTML = `
+              <div class="edit-pl-box" style="margin-top:0; border-color:${col.hex};">
+                <label style="font-size:0.75rem; color:var(--muted); font-weight:700;">Nom de la playlist</label>
+                <input type="text" id="edit-name-${pl.key}" value="${pl.name.replace(/"/g, "&quot;")}" maxlength="40" style="margin-bottom:0.4rem;" />
+                <label style="font-size:0.75rem; color:var(--muted); font-weight:700;">Thème (bloc couleur)</label>
+                <input type="text" id="edit-theme-${pl.key}" list="theme-suggestions" value="${themeName.replace(/"/g, "&quot;")}" maxlength="24" style="margin-bottom:0.45rem;" />
+                <div style="display:flex; gap:0.4rem;">
+                  <button class="small-btn" id="save-edit-${pl.key}">💾 Enregistrer</button>
+                  <button class="small-btn secondary" id="cancel-edit-${pl.key}">Annuler</button>
+                </div>
+              </div>
+            `;
+            row.querySelector(`#save-edit-${pl.key}`).onclick = async () => {
+              const newName = document.getElementById(`edit-name-${pl.key}`).value.trim() || pl.name;
+              const newTheme = document.getElementById(`edit-theme-${pl.key}`).value.trim() || "Famille";
+              await update(ref(db, `sharedPlaylists/${pl.key}`), { name: newName, theme: newTheme });
+              if (activePlaylistKey === pl.key) activePlaylistLabel = newName;
+              editingPlaylistKey = null;
+            };
+            row.querySelector(`#cancel-edit-${pl.key}`).onclick = () => {
+              editingPlaylistKey = null;
+              renderSharedPlaylists();
+            };
+          } else {
+            row.innerHTML = `
+              <div>
+                <div class="saved-pl-title">${isActive ? "🎧 " : ""}${pl.name}</div>
+                <div class="saved-pl-meta">${tracks.length} titres${authorTxt}</div>
+              </div>
+              <div style="display:flex; gap:0.3rem; flex-wrap:wrap; justify-content:flex-end;">
+                <button class="small-btn" data-use="${pl.key}">${isActive ? "Active" : "Choisir"}</button>
+                <button class="small-btn secondary" data-edit="${pl.key}" title="Renommer / changer le thème">✏️</button>
+                <button class="small-btn secondary" data-del="${pl.key}" title="Supprimer">🗑️</button>
+              </div>
+            `;
+            row.querySelector(`[data-use="${pl.key}"]`).onclick = () => {
+              selectPlaylistForGame(pl.name, tracks, pl.key);
+            };
+            row.querySelector(`[data-edit="${pl.key}"]`).onclick = () => {
+              editingPlaylistKey = pl.key;
+              renderSharedPlaylists();
+            };
+            row.querySelector(`[data-del="${pl.key}"]`).onclick = async () => {
+              await remove(ref(db, `sharedPlaylists/${pl.key}`));
+              if (activePlaylistKey === pl.key) {
+                activePlaylistKey = null;
+                activePlaylistLabel = "Démo par défaut";
+                playlistTracks = [...DEFAULT_TRACKS];
+              }
+            };
           }
-        };
-        listEl.appendChild(row);
+
+          block.appendChild(row);
+        });
+
+        listEl.appendChild(block);
       });
     }
 
@@ -726,11 +920,13 @@
         return alert("Charge d'abord une playlist valide d'au moins 4 titres.");
       }
       const customName = document.getElementById("input-playlist-name").value.trim() || `Playlist (${pendingLoadedTracks.length} titres)`;
+      const theme = document.getElementById("input-playlist-theme").value.trim() || "Famille";
       const addedBy = document.getElementById("input-playlist-author").value.trim() || spotifyProfileName || "Famille";
 
       const existing = sharedPlaylistsCache.find(item => item.name.toLowerCase() === customName.toLowerCase());
       const payload = {
         name: customName,
+        theme,
         url: pendingPlaylistUrl,
         addedBy,
         tracks: pendingLoadedTracks,
@@ -1018,9 +1214,13 @@
         if (!nameInput.value.trim()) {
           nameInput.value = defaultName;
         }
+        const themeInput = document.getElementById("input-playlist-theme");
+        if (!themeInput.value.trim()) {
+          themeInput.value = "Famille";
+        }
         activePlaylistLabel = nameInput.value.trim();
 
-        infoEl.textContent = `✅ Vérifiée : ${loaded.length} titres prêts ! Donne-lui un nom et sauvegarde pour la famille.`;
+        infoEl.textContent = `✅ Vérifiée : ${loaded.length} titres prêts ! Nomme-la, choisis un thème et sauvegarde.`;
         infoEl.style.color = "var(--success)";
         saveBtn.classList.remove("hidden");
         renderPreviewBox(loaded);
@@ -1060,6 +1260,7 @@
     };
 
     function getSnippetStartMs(track, durationSec, mode) {
+      if (mode === "beginning") return 0;
       if (mode === "fixed") return 45000;
       const snippetMs = (durationSec + 5) * 1000;
       if (track.durationMs && track.durationMs > snippetMs + 15000) {
@@ -1069,7 +1270,6 @@
           return Math.floor(minStart + Math.random() * (maxStart - minStart));
         }
       }
-      // Fallback si durationMs absent (anciennes playlists sauvegardées)
       return Math.floor(20000 + Math.random() * 55000);
     }
 
