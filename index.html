@@ -23,6 +23,7 @@
       --spotify: #1db954;
       --success: #22c55e;
       --danger: #ef4444;
+      --warning: #f59e0b;
       --text: #f8fafc;
       --muted: #94a3b8;
     }
@@ -260,10 +261,34 @@
       object-fit: cover; box-shadow: 0 8px 20px rgba(0,0,0,0.45);
     }
 
+    /* Résumé de fin de partie */
+    .summary-box {
+      background: rgba(15, 23, 42, 0.8);
+      border: 1px solid rgba(56, 189, 248, 0.35);
+      border-radius: 18px;
+      padding: 1.15rem;
+      margin: 1rem 0;
+      text-align: left;
+      display: flex;
+      flex-direction: column;
+      gap: 0.7rem;
+    }
+    .summary-item {
+      display: flex;
+      align-items: center;
+      gap: 0.75rem;
+      background: rgba(30, 41, 59, 0.7);
+      padding: 0.7rem 0.9rem;
+      border-radius: 12px;
+    }
+    .summary-icon { font-size: 1.6rem; }
+    .summary-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; font-weight: 800; letter-spacing: 0.04em; }
+    .summary-val { font-size: 1rem; font-weight: 800; color: var(--text); }
+
     /* Pop-up Bonne / Mauvaise réponse */
     .popup-overlay {
       position: fixed; inset: 0;
-      background: rgba(9, 13, 22, 0.8);
+      background: rgba(9, 13, 22, 0.82);
       backdrop-filter: blur(8px);
       display: flex; justify-content: center; align-items: center;
       padding: 1.5rem; z-index: 999;
@@ -287,7 +312,12 @@
     .streak-badge {
       display: inline-block; background: rgba(245, 158, 11, 0.25);
       border: 1px solid #fbbf24; color: #fef08a;
-      padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.85rem; font-weight: 800; margin: 0.35rem 0;
+      padding: 0.35rem 0.85rem; border-radius: 14px; font-size: 0.9rem; font-weight: 800; margin: 0.45rem 0;
+    }
+    .streak-badge.bad {
+      background: rgba(0, 0, 0, 0.35);
+      border-color: #fca5a5;
+      color: #fee2e2;
     }
   </style>
 </head>
@@ -340,7 +370,6 @@
       </div>
     </div>
 
-    <!-- Paramètres de la partie -->
     <div class="settings-grid">
       <div>
         <label for="select-rounds">Nombre de manches</label>
@@ -425,14 +454,15 @@
 
     <div id="player-finished" class="hidden">
       <h2>🏆 Partie terminée !</h2>
-      <p class="status">Regardez l'écran principal pour le podium final.</p>
-      <h3 id="player-final-score" style="color: var(--accent); font-size:1.5rem;"></h3>
+      <h3 id="player-final-score" style="color: var(--accent); font-size:1.5rem; margin-bottom:0.5rem;"></h3>
+      <div id="player-summary" class="summary-box"></div>
     </div>
   </div>
 
   <!-- 6. PODIUM FINAL (HÔTE) -->
   <div id="view-podium" class="card hidden">
     <h1>🏆 Podium Final</h1>
+    <div id="host-summary" class="summary-box"></div>
     <ul id="final-scoreboard" class="scoreboard"></ul>
     <button id="btn-play-again">🔁 Rejouer avec les mêmes joueurs</button>
     <button id="btn-restart" class="secondary">Nouveau salon</button>
@@ -543,8 +573,19 @@
     let roundDuration = 20;
     let roundRevealed = false;
 
-    // --- POP-UP RÉSULTAT JOUEUR ---
-    function showResultPopup({ isRight, points, reactionTime, correctLabel, cover, streak }) {
+    // --- POP-UP RÉSULTAT JOUEUR & MESSAGES DE SÉRIE ---
+    const GOOD_STREAK_MSGS = {
+      3: "T'as l'ouïe fine !",
+      6: "Dieu te parle !",
+      9: "Tu triches, t'es trop fort !"
+    };
+    const BAD_STREAK_MSGS = {
+      3: "Tu veux un coton-tige ?",
+      6: "Retire tes doigts de tes oreilles !",
+      9: "Désolé ! mais là c'est carrément la Honte ! T'es le Gilbert Montagné de l'audition !"
+    };
+
+    function showResultPopup({ isRight, points, reactionTime, correctLabel, cover, goodStreak, badStreak }) {
       const popup = document.getElementById("result-popup");
       const box = document.getElementById("result-popup-box");
       box.className = `popup-box ${isRight ? "success" : "error"}`;
@@ -553,13 +594,20 @@
       document.getElementById("popup-points").textContent = isRight
         ? `+${points} pts (${reactionTime.toFixed(1)}s)`
         : "0 pt cette manche";
+
       const streakEl = document.getElementById("popup-streak");
-      if (isRight && streak >= 2) {
-        streakEl.textContent = `🔥 Série de ${streak} ! (+100 pts bonus)`;
-        streakEl.classList.remove("hidden");
+      streakEl.classList.remove("hidden", "bad");
+      if (isRight && GOOD_STREAK_MSGS[goodStreak]) {
+        streakEl.textContent = `🔥 ${goodStreak} d'affilée : ${GOOD_STREAK_MSGS[goodStreak]}`;
+      } else if (isRight && goodStreak >= 2) {
+        streakEl.textContent = `🔥 Série de ${goodStreak} ! (+100 pts bonus)`;
+      } else if (!isRight && BAD_STREAK_MSGS[badStreak]) {
+        streakEl.classList.add("bad");
+        streakEl.textContent = `👂 ${badStreak} d'affilée : ${BAD_STREAK_MSGS[badStreak]}`;
       } else {
         streakEl.classList.add("hidden");
       }
+
       const coverEl = document.getElementById("popup-cover");
       if (cover) { coverEl.src = cover; coverEl.classList.remove("hidden"); }
       else { coverEl.classList.add("hidden"); }
@@ -568,6 +616,49 @@
     }
     const hideResultPopup = () => document.getElementById("result-popup").classList.add("hidden");
     document.getElementById("btn-close-popup").onclick = hideResultPopup;
+
+    // --- RÉSUMÉ DE FIN DE PARTIE ---
+    function buildSummaryHTML(playersObj) {
+      const players = Object.values(playersObj || {});
+      if (!players.length) return "<p class='status'>Aucun joueur.</p>";
+
+      const winner = [...players].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+
+      // Joueur le plus rapide (meilleure moyenne de temps sur les bonnes réponses)
+      const withSpeed = players
+        .filter(p => (p.correctCount || 0) > 0 && (p.totalReactionTime || 0) > 0)
+        .map(p => ({ ...p, avgTime: p.totalReactionTime / p.correctCount }));
+      const fastest = withSpeed.length
+        ? withSpeed.sort((a, b) => a.avgTime - b.avgTime)[0]
+        : null;
+
+      // Joueur avec le plus de mauvaises réponses
+      const mostWrong = [...players].sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0))[0];
+
+      return `
+        <div class="summary-item">
+          <span class="summary-icon">🏆</span>
+          <div>
+            <div class="summary-label">Grand Gagnant</div>
+            <div class="summary-val">${winner.name} (${winner.score || 0} pts)</div>
+          </div>
+        </div>
+        <div class="summary-item">
+          <span class="summary-icon">⚡</span>
+          <div>
+            <div class="summary-label">Le plus rapide</div>
+            <div class="summary-val">${fastest ? `${fastest.name} (${fastest.avgTime.toFixed(1)}s / titre)` : "Aucune bonne réponse"}</div>
+          </div>
+        </div>
+        <div class="summary-item">
+          <span class="summary-icon">🦻</span>
+          <div>
+            <div class="summary-label">Plus de mauvaises réponses</div>
+            <div class="summary-val">${(mostWrong.wrongCount || 0) > 0 ? `${mostWrong.name} (${mostWrong.wrongCount} erreur${mostWrong.wrongCount > 1 ? "s" : ""})` : "Zéro erreur pour tout le monde !"}</div>
+          </div>
+        </div>
+      `;
+    }
 
     // --- AUTHENTIFICATION & REFRESH TOKEN SPOTIFY PKCE ---
     function generateRandomString(length) {
@@ -697,7 +788,7 @@
             }));
           loaded.push(...items);
           url = data.next || null;
-          if (loaded.length >= 500) break; // Limite de sécurité
+          if (loaded.length >= 500) break;
         }
         if (loaded.length < 4) throw new Error("Il faut au moins 4 titres pour générer un QCM.");
         playlistTracks = loaded;
@@ -760,7 +851,8 @@
       ].sort(() => Math.random() - 0.5);
     }
 
-    let currentRoom = null, playerId = null, currentScore = 0, currentStreak = 0;
+    let currentRoom = null, playerId = null, currentScore = 0, goodStreak = 0, badStreak = 0;
+    let correctCount = 0, wrongCount = 0, totalReactionTime = 0;
     let lastRenderedRound = -1, gameTracks = [], roundIndex = 0, latestPlayers = {};
 
     const params = new URLSearchParams(window.location.search);
@@ -815,7 +907,6 @@
         renderScoreboard("host-scoreboard", entries);
         document.getElementById("host-answer-progress").textContent = `${answeredCount} / ${entries.length} joueur(s) ont répondu`;
 
-        // Révélation automatique si tout le monde a répondu !
         if (entries.length > 0 && answeredCount === entries.length && !roundRevealed && !views.hostGame.classList.contains("hidden")) {
           triggerRevealAndAutoNext();
         }
@@ -906,11 +997,14 @@
     document.getElementById("btn-start-game").onclick = startNewGame;
 
     document.getElementById("btn-play-again").onclick = async () => {
-      // Réinitialise les scores sans déconnecter les joueurs
       const updates = {};
       Object.keys(latestPlayers).forEach(pid => {
         updates[`rooms/${currentRoom}/players/${pid}/score`] = 0;
         updates[`rooms/${currentRoom}/players/${pid}/streak`] = 0;
+        updates[`rooms/${currentRoom}/players/${pid}/badStreak`] = 0;
+        updates[`rooms/${currentRoom}/players/${pid}/correctCount`] = 0;
+        updates[`rooms/${currentRoom}/players/${pid}/wrongCount`] = 0;
+        updates[`rooms/${currentRoom}/players/${pid}/totalReactionTime`] = 0;
         updates[`rooms/${currentRoom}/players/${pid}/lastRoundAnswered`] = 0;
       });
       await update(ref(db), updates);
@@ -936,6 +1030,7 @@
       if (roundIndex >= gameTracks.length) {
         sfx.fanfare();
         await update(ref(db, `rooms/${currentRoom}`), { state: "finished" });
+        document.getElementById("host-summary").innerHTML = buildSummaryHTML(latestPlayers);
         renderScoreboard("final-scoreboard", Object.values(latestPlayers));
         showView("podium");
       } else {
@@ -952,18 +1047,21 @@
       currentRoom = code;
       const newPlayerRef = push(ref(db, `rooms/${currentRoom}/players`));
       playerId = newPlayerRef.key;
-      await set(newPlayerRef, { name, score: 0, streak: 0, lastRoundAnswered: 0, joinedAt: Date.now() });
+      await set(newPlayerRef, {
+        name, score: 0, streak: 0, badStreak: 0,
+        correctCount: 0, wrongCount: 0, totalReactionTime: 0,
+        lastRoundAnswered: 0, joinedAt: Date.now()
+      });
 
       document.getElementById("player-name-badge").textContent = name;
       document.getElementById("player-room-display").textContent = currentRoom;
       showView("player");
 
-      // Synchronise le score si l'hôte clique sur "Rejouer"
       onValue(ref(db, `rooms/${currentRoom}/players/${playerId}`), (snap) => {
         const p = snap.val();
         if (p && p.score === 0 && p.lastRoundAnswered === 0) {
-          currentScore = 0;
-          currentStreak = 0;
+          currentScore = 0; goodStreak = 0; badStreak = 0;
+          correctCount = 0; wrongCount = 0; totalReactionTime = 0;
           document.getElementById("player-score-badge").textContent = "0 pts";
         }
       });
@@ -988,6 +1086,7 @@
           document.getElementById("player-quiz").classList.add("hidden");
           document.getElementById("player-finished").classList.remove("hidden");
           document.getElementById("player-final-score").textContent = `Ton score : ${currentScore} pts`;
+          document.getElementById("player-summary").innerHTML = buildSummaryHTML(roomData.players);
         }
       });
     };
@@ -1024,14 +1123,19 @@
           let earnedPoints = 0;
 
           if (isRight) {
-            currentStreak++;
+            goodStreak++;
+            badStreak = 0;
+            correctCount++;
+            totalReactionTime += reactionTime;
             const basePts = Math.max(100, Math.round(1000 - reactionTime * (700 / dur)));
-            const bonus = currentStreak >= 2 ? 100 : 0;
+            const bonus = goodStreak >= 2 ? 100 : 0;
             earnedPoints = basePts + bonus;
             sfx.correct();
             if (navigator.vibrate) navigator.vibrate(180);
           } else {
-            currentStreak = 0;
+            goodStreak = 0;
+            badStreak++;
+            wrongCount++;
             sfx.wrong();
             if (navigator.vibrate) navigator.vibrate([100, 60, 100]);
           }
@@ -1049,12 +1153,16 @@
           showResultPopup({
             isRight, points: earnedPoints, reactionTime,
             correctLabel: round.choices[round.correctIndex],
-            cover: round.cover, streak: currentStreak
+            cover: round.cover, goodStreak, badStreak
           });
 
           await update(ref(db, `rooms/${currentRoom}/players/${playerId}`), {
             score: currentScore,
-            streak: currentStreak,
+            streak: goodStreak,
+            badStreak,
+            correctCount,
+            wrongCount,
+            totalReactionTime,
             lastRoundAnswered: round.roundNumber
           });
         };
