@@ -470,7 +470,7 @@
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
-    import { getDatabase, ref, set, push, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
+    import { getDatabase, ref, set, push, onValue, update, remove, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
     // --- EFFETS SONORES (WEB AUDIO API) ---
     let audioCtx = null;
@@ -573,6 +573,22 @@
     let roundDuration = 20;
     let roundRevealed = false;
 
+    // --- NETTOYAGE AUTOMATIQUE DES VIEUX SALONS (> 24H) ---
+    async function cleanupOldRooms() {
+      try {
+        const snap = await get(ref(db, "rooms"));
+        if (!snap.exists()) return;
+        const now = Date.now();
+        const updates = {};
+        Object.entries(snap.val()).forEach(([roomId, room]) => {
+          if (room?.createdAt && now - room.createdAt > 86400000) {
+            updates[`rooms/${roomId}`] = null;
+          }
+        });
+        if (Object.keys(updates).length) await update(ref(db), updates);
+      } catch (e) {}
+    }
+
     // --- POP-UP RÉSULTAT JOUEUR & MESSAGES DE SÉRIE ---
     const GOOD_STREAK_MSGS = {
       3: "T'as l'ouïe fine !",
@@ -624,7 +640,6 @@
 
       const winner = [...players].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
 
-      // Joueur le plus rapide (meilleure moyenne de temps sur les bonnes réponses)
       const withSpeed = players
         .filter(p => (p.correctCount || 0) > 0 && (p.totalReactionTime || 0) > 0)
         .map(p => ({ ...p, avgTime: p.totalReactionTime / p.correctCount }));
@@ -632,7 +647,6 @@
         ? withSpeed.sort((a, b) => a.avgTime - b.avgTime)[0]
         : null;
 
-      // Joueur avec le plus de mauvaises réponses
       const mostWrong = [...players].sort((a, b) => (b.wrongCount || 0) - (a.wrongCount || 0))[0];
 
       return `
@@ -867,10 +881,14 @@
     document.getElementById("btn-pause-audio").onclick = () => { if (spotifyPlayer) spotifyPlayer.togglePlay(); };
     document.getElementById("btn-go-join").onclick = () => showView("join");
     document.getElementById("btn-back-home").onclick = () => showView("home");
-    document.getElementById("btn-restart").onclick = () => window.location.href = REDIRECT_URI;
+    document.getElementById("btn-restart").onclick = async () => {
+      if (currentRoom) await remove(ref(db, `rooms/${currentRoom}`));
+      window.location.href = REDIRECT_URI;
+    };
     document.getElementById("btn-create").onclick = createHostRoom;
 
     async function createHostRoom() {
+      await cleanupOldRooms();
       currentRoom = generateCode();
       await set(ref(db, `rooms/${currentRoom}`), { state: "waiting", createdAt: Date.now(), players: {} });
       document.getElementById("host-room-code").textContent = currentRoom;
