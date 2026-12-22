@@ -98,6 +98,7 @@
       text-align: left;
     }
     .settings-grid label { font-size: 0.8rem; color: var(--muted); font-weight: 700; display: block; margin-bottom: 0.15rem; }
+    .settings-full { grid-column: 1 / -1; }
 
     button {
       width: 100%;
@@ -437,6 +438,13 @@
           <option value="30">30 secondes</option>
         </select>
       </div>
+      <div class="settings-full">
+        <label for="select-start-mode">Démarrage de l'extrait</label>
+        <select id="select-start-mode">
+          <option value="random" selected>🎲 Aléatoire (recommandé)</option>
+          <option value="fixed">⏱️ Fixe à 45 secondes</option>
+        </select>
+      </div>
     </div>
 
     <h3>Joueurs (<span id="player-count">0</span>)</h3>
@@ -605,11 +613,11 @@
     const db = getDatabase(app);
 
     const DEFAULT_TRACKS = [
-      { title: "Blinding Lights", artist: "The Weeknd", uri: null, cover: null },
-      { title: "Get Lucky", artist: "Daft Punk", uri: null, cover: null },
-      { title: "Papaoutai", artist: "Stromae", uri: null, cover: null },
-      { title: "Shape of You", artist: "Ed Sheeran", uri: null, cover: null },
-      { title: "Take On Me", artist: "a-ha", uri: null, cover: null }
+      { title: "Blinding Lights", artist: "The Weeknd", uri: null, cover: null, durationMs: null },
+      { title: "Get Lucky", artist: "Daft Punk", uri: null, cover: null, durationMs: null },
+      { title: "Papaoutai", artist: "Stromae", uri: null, cover: null, durationMs: null },
+      { title: "Shape of You", artist: "Ed Sheeran", uri: null, cover: null, durationMs: null },
+      { title: "Take On Me", artist: "a-ha", uri: null, cover: null, durationMs: null }
     ];
 
     let playlistTracks = [...DEFAULT_TRACKS];
@@ -628,6 +636,7 @@
     let autoNextTimer = null;
     let playerTimerInterval = null;
     let roundDuration = 20;
+    let startMode = "random";
     let roundRevealed = false;
 
     // --- BIBLIOTHÈQUE FAMILIALE PARTAGÉE (FIREBASE /sharedPlaylists) ---
@@ -992,7 +1001,8 @@
               title: t.name,
               artist: t.artists.map(a => a.name).join(", "),
               uri: t.uri,
-              cover: t.album?.images?.[0]?.url || null
+              cover: t.album?.images?.[0]?.url || null,
+              durationMs: typeof t.duration_ms === "number" ? t.duration_ms : null
             }));
           loaded.push(...items);
           url = data.next || null;
@@ -1049,12 +1059,27 @@
       loadAllPages("https://api.spotify.com/v1/me/tracks?limit=50", true, "Mes Titres likés");
     };
 
-    async function playSpotifySnippet(trackUri) {
-      if (!trackUri || !spotifyDeviceId || !spotifyToken) return;
+    function getSnippetStartMs(track, durationSec, mode) {
+      if (mode === "fixed") return 45000;
+      const snippetMs = (durationSec + 5) * 1000;
+      if (track.durationMs && track.durationMs > snippetMs + 15000) {
+        const minStart = Math.round(track.durationMs * 0.2);
+        const maxStart = Math.min(Math.round(track.durationMs * 0.65), track.durationMs - snippetMs);
+        if (maxStart > minStart) {
+          return Math.floor(minStart + Math.random() * (maxStart - minStart));
+        }
+      }
+      // Fallback si durationMs absent (anciennes playlists sauvegardées)
+      return Math.floor(20000 + Math.random() * 55000);
+    }
+
+    async function playSpotifySnippet(track) {
+      if (!track?.uri || !spotifyDeviceId || !spotifyToken) return;
+      const positionMs = getSnippetStartMs(track, roundDuration, startMode);
       await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${spotifyDeviceId}`, {
         method: "PUT",
         headers: { Authorization: `Bearer ${spotifyToken}`, "Content-Type": "application/json" },
-        body: JSON.stringify({ uris: [trackUri], position_ms: 45000 })
+        body: JSON.stringify({ uris: [track.uri], position_ms: positionMs })
       });
     }
 
@@ -1191,7 +1216,7 @@
       if (track.cover) { coverEl.src = track.cover; coverEl.classList.remove("hidden"); }
       else { coverEl.classList.add("hidden"); }
 
-      if (track.uri) playSpotifySnippet(track.uri);
+      if (track.uri) playSpotifySnippet(track);
 
       clearInterval(countdownInterval);
       clearTimeout(autoNextTimer);
@@ -1226,6 +1251,7 @@
     async function startNewGame() {
       const requestedRounds = parseInt(document.getElementById("select-rounds").value, 10) || 10;
       roundDuration = parseInt(document.getElementById("select-duration").value, 10) || 20;
+      startMode = document.getElementById("select-start-mode").value || "random";
       const maxRounds = Math.min(requestedRounds, playlistTracks.length);
       gameTracks = [...playlistTracks].sort(() => Math.random() - 0.5).slice(0, maxRounds);
       roundIndex = 0;
