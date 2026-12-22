@@ -6,6 +6,8 @@
   <meta name="theme-color" content="#0f172a" />
   <title>Spotiquizz — Blind Test Familial</title>
   <link rel="manifest" href="manifest.json" />
+  <link rel="icon" type="image/png" href="logo.png" />
+  <link rel="apple-touch-icon" href="logo.png" />
   <script src="https://cdnjs.cloudflare.com/ajax/libs/qrcodejs/1.0.0/qrcode.min.js"></script>
   <!-- SDK Officiel Spotify Web Playback -->
   <script src="https://sdk.scdn.co/spotify-player.js"></script>
@@ -14,17 +16,13 @@
   <style>
     :root {
       --bg-1: #0b1120;
-      --bg-2: #172038;
       --card: rgba(30, 41, 59, 0.85);
       --card-border: rgba(148, 163, 184, 0.18);
       --accent: #38bdf8;
       --accent-glow: rgba(56, 189, 248, 0.35);
       --spotify: #1db954;
-      --spotify-hover: #1ed760;
       --success: #22c55e;
       --danger: #ef4444;
-      --warning: #f59e0b;
-      --purple: #a855f7;
       --text: #f8fafc;
       --muted: #94a3b8;
     }
@@ -66,6 +64,15 @@
     }
     h2, h3 { margin-top: 0; }
     .hidden { display: none !important; }
+
+    .app-logo {
+      width: 110px;
+      height: 110px;
+      object-fit: contain;
+      border-radius: 22px;
+      margin-bottom: 0.75rem;
+      box-shadow: 0 8px 24px rgba(0,0,0,0.4);
+    }
 
     input {
       width: 100%;
@@ -310,7 +317,8 @@
 
   <!-- 1. ACCUEIL -->
   <div id="view-home" class="card">
-    <h1>🎵 Spotiquizz</h1>
+    <img src="logo.png" alt="Logo Spotiquizz" class="app-logo" />
+    <h1>Spotiquizz</h1>
     <p class="status">Le blind test familial connecté à Spotify Premium & Google Home.</p>
     <button id="btn-create">Créer un salon (Hôte)</button>
     <button id="btn-go-join" class="secondary">Rejoindre un salon</button>
