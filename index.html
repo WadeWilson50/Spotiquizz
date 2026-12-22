@@ -115,7 +115,7 @@
     button:hover:not(:disabled) { transform: translateY(-1px); box-shadow: 0 6px 20px rgba(14, 165, 233, 0.4); }
     button:active:not(:disabled) { transform: scale(0.97); }
     button:disabled { opacity: 0.55; cursor: not-allowed; }
-    button.secondary {
+    button.secondary, .btn-like-secondary {
       background: rgba(51, 65, 85, 0.85);
       color: var(--text);
       box-shadow: none;
@@ -137,12 +137,14 @@
       color: #052e16;
       box-shadow: 0 4px 14px rgba(29, 185, 84, 0.35);
     }
-    button.small-btn {
+    button.small-btn, .btn-like-small {
       width: auto;
       padding: 0.45rem 0.7rem;
       margin-top: 0;
       font-size: 0.8rem;
+      font-weight: 800;
       border-radius: 10px;
+      cursor: pointer;
     }
 
     .room-code {
@@ -565,7 +567,7 @@
         <h3 style="margin:0; color:var(--accent);">👥 Gérer les profils</h3>
         <button type="button" id="btn-close-profile-manager" class="small-btn secondary">✕</button>
       </div>
-      <p class="status" style="margin:0.35rem 0 0.5rem;">Renomme, change l'avatar ou supprime les profils en trop (doublons, tests...).</p>
+      <p class="status" style="margin:0.35rem 0 0.5rem;">Renomme, change l'avatar, ajoute une photo perso ou supprime les profils en trop (doublons, tests...).</p>
       <div id="profile-manager-list" class="profile-manager-list"></div>
       <button type="button" id="btn-done-profile-manager" class="secondary">Fermer</button>
     </div>
@@ -862,7 +864,7 @@
       <div style="font-size:0.78rem; color:var(--muted); font-weight:700; margin-top:0.55rem;">Choisir un avatar ou importer une photo :</div>
       <div id="avatar-choices-list" class="avatar-choices"></div>
 
-      <label for="input-photo-file" class="button small-btn secondary" style="display:inline-flex; align-items:center; gap:0.4rem; cursor:pointer; margin-top:0.2rem;">
+      <label for="input-photo-file" class="btn-like-small btn-like-secondary" style="display:inline-flex; align-items:center; gap:0.4rem; margin-top:0.2rem;">
         📷 Importer ma photo
       </label>
       <input type="file" id="input-photo-file" accept="image/*" class="hidden" />
@@ -995,6 +997,29 @@
       return (name || "").trim().toLowerCase();
     }
 
+    // --- COMPRESSION PHOTO 128x128 ---
+    function resizeImageToDataUrl(file, callback) {
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = (ev) => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement("canvas");
+          const size = 128;
+          canvas.width = size;
+          canvas.height = size;
+          const ctx = canvas.getContext("2d");
+          const minSide = Math.min(img.width, img.height);
+          const sx = (img.width - minSide) / 2;
+          const sy = (img.height - minSide) / 2;
+          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
+          callback(canvas.toDataURL("image/jpeg", 0.72));
+        };
+        img.src = ev.target.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
     // --- AVATARS & HISTORIQUE FAMILIAL DES JOUEURS (/sharedPlayers) ---
     const PRESET_AVATARS = ["😎", "🦊", "🎸", "🎧", "🦄", "🐉", "🚀", "👑", "🐱", "🕹️"];
     let selectedAvatar = PRESET_AVATARS[0];
@@ -1014,7 +1039,7 @@
     function updateAvatarPreview() {
       const wrap = document.getElementById("avatar-preview-wrap");
       wrap.innerHTML = renderAvatarHTML(selectedAvatar, selectedPhotoDataUrl, "lg");
-      document.querySelectorAll(".avatar-opt").forEach(btn => {
+      document.querySelectorAll("#avatar-choices-list .avatar-opt").forEach(btn => {
         btn.classList.toggle("active", !selectedPhotoDataUrl && btn.dataset.av === selectedAvatar);
       });
     }
@@ -1049,26 +1074,10 @@
 
     document.getElementById("input-photo-file").onchange = (e) => {
       const file = e.target.files?.[0];
-      if (!file) return;
-      const reader = new FileReader();
-      reader.onload = (ev) => {
-        const img = new Image();
-        img.onload = () => {
-          const canvas = document.createElement("canvas");
-          const size = 128;
-          canvas.width = size;
-          canvas.height = size;
-          const ctx = canvas.getContext("2d");
-          const minSide = Math.min(img.width, img.height);
-          const sx = (img.width - minSide) / 2;
-          const sy = (img.height - minSide) / 2;
-          ctx.drawImage(img, sx, sy, minSide, minSide, 0, 0, size, size);
-          selectedPhotoDataUrl = canvas.toDataURL("image/jpeg", 0.72);
-          updateAvatarPreview();
-        };
-        img.src = ev.target.result;
-      };
-      reader.readAsDataURL(file);
+      resizeImageToDataUrl(file, (dataUrl) => {
+        selectedPhotoDataUrl = dataUrl;
+        updateAvatarPreview();
+      });
     };
 
     function renderSavedProfiles() {
@@ -1151,6 +1160,12 @@
             <div class="avatar-choices" style="margin:0.45rem 0;">
               ${PRESET_AVATARS.map(av => `<button type="button" class="avatar-opt ${!tempPhoto && av === tempAvatar ? "active" : ""}" data-mgr-av="${av}">${av}</button>`).join("")}
             </div>
+            <div style="display:flex; align-items:center; gap:0.5rem; margin-bottom:0.5rem;">
+              <label for="mgr-photo-${prof.key}" class="btn-like-small btn-like-secondary" style="display:inline-flex; align-items:center; gap:0.35rem;">
+                📷 Importer ma photo
+              </label>
+              <input type="file" id="mgr-photo-${prof.key}" accept="image/*" class="hidden" />
+            </div>
             <div style="display:flex; gap:0.4rem;">
               <button type="button" class="small-btn" id="mgr-save-${prof.key}">💾 Enregistrer</button>
               <button type="button" class="small-btn secondary" id="mgr-cancel-${prof.key}">Annuler</button>
@@ -1165,6 +1180,15 @@
               row.querySelectorAll("[data-mgr-av]").forEach(b => b.classList.toggle("active", b === btn));
             };
           });
+
+          row.querySelector(`#mgr-photo-${prof.key}`).onchange = (e) => {
+            const file = e.target.files?.[0];
+            resizeImageToDataUrl(file, (dataUrl) => {
+              tempPhoto = dataUrl;
+              row.querySelector(`#mgr-av-prev-${prof.key}`).innerHTML = renderAvatarHTML(tempAvatar, tempPhoto);
+              row.querySelectorAll("[data-mgr-av]").forEach(b => b.classList.remove("active"));
+            });
+          };
 
           row.querySelector(`#mgr-save-${prof.key}`).onclick = async () => {
             const newName = document.getElementById(`mgr-name-${prof.key}`).value.trim() || prof.name;
