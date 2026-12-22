@@ -1081,7 +1081,6 @@
     };
 
     function renderSavedProfiles() {
-      // 1. Vue Rejoindre un salon
       const listEl = document.getElementById("saved-profiles-list");
       if (listEl) {
         if (!sharedPlayersCache.length) {
@@ -1107,7 +1106,6 @@
         }
       }
 
-      // 2. Vue Mode Solo
       const soloListEl = document.getElementById("solo-saved-profiles-list");
       if (soloListEl) {
         if (!sharedPlayersCache.length) {
@@ -1293,25 +1291,27 @@
     });
 
     async function savePlayerToHistory(name, avatar, photoUrl) {
-      const norm = normalizePlayerKeyName(name);
-      const matches = sharedPlayersCache.filter(p => normalizePlayerKeyName(p.name) === norm);
-      const payload = {
-        name: name.trim(),
-        avatar: avatar || PRESET_AVATARS[0],
-        photoUrl: photoUrl || null,
-        lastPlayedAt: Date.now()
-      };
-      if (matches.length) {
-        const primaryKey = matches[0].key;
-        await set(ref(db, `sharedPlayers/${primaryKey}`), payload);
-        if (matches.length > 1) {
-          const cleanup = {};
-          matches.slice(1).forEach(dup => { cleanup[`sharedPlayers/${dup.key}`] = null; });
-          await update(ref(db), cleanup);
+      try {
+        const norm = normalizePlayerKeyName(name);
+        const matches = sharedPlayersCache.filter(p => normalizePlayerKeyName(p.name) === norm);
+        const payload = {
+          name: name.trim(),
+          avatar: avatar || PRESET_AVATARS[0],
+          photoUrl: photoUrl || null,
+          lastPlayedAt: Date.now()
+        };
+        if (matches.length) {
+          const primaryKey = matches[0].key;
+          await set(ref(db, `sharedPlayers/${primaryKey}`), payload);
+          if (matches.length > 1) {
+            const cleanup = {};
+            matches.slice(1).forEach(dup => { cleanup[`sharedPlayers/${dup.key}`] = null; });
+            await update(ref(db), cleanup);
+          }
+        } else {
+          await set(push(ref(db, "sharedPlayers")), payload);
         }
-      } else {
-        await set(push(ref(db, "sharedPlayers")), payload);
-      }
+      } catch (e) {}
     }
 
     // --- BIBLIOTHÈQUE FAMILIALE PARTAGÉE PAR THÈME (/sharedPlaylists) ---
@@ -1827,9 +1827,13 @@
       9: "Désolé ! mais là c'est carrément la Honte ! T'es le Gilbert Montagné de l'audition !"
     };
 
-    function showResultPopup({ isRight, points, reactionTime, correctLabel, cover, goodStreak, badStreak }) {
+    let soloAutoAdvanceTimer = null;
+    let soloPopupCallback = null;
+
+    function showResultPopup({ isRight, points, reactionTime, correctLabel, cover, goodStreak, badStreak, onClose = null }) {
       const popup = document.getElementById("result-popup");
       const box = document.getElementById("result-popup-box");
+      soloPopupCallback = onClose;
       box.className = `popup-box ${isRight ? "success" : "error"}`;
       document.getElementById("popup-icon").textContent = isRight ? "🎉" : "😅";
       document.getElementById("popup-title").textContent = isRight ? "Bonne réponse !" : "Raté !";
@@ -1859,7 +1863,15 @@
       document.getElementById("popup-answer").textContent = `C'était : ${correctLabel}`;
       popup.classList.remove("hidden");
     }
-    const hideResultPopup = () => document.getElementById("result-popup").classList.add("hidden");
+
+    const hideResultPopup = () => {
+      clearTimeout(soloAutoAdvanceTimer);
+      soloAutoAdvanceTimer = null;
+      document.getElementById("result-popup").classList.add("hidden");
+      const cb = soloPopupCallback;
+      soloPopupCallback = null;
+      if (cb) cb();
+    };
     document.getElementById("btn-close-popup").onclick = hideResultPopup;
 
     // --- RÉSUMÉ DE FIN DE PARTIE ---
@@ -2380,6 +2392,7 @@
     const showView = (name) => {
       Object.values(views).forEach(v => v.classList.add("hidden"));
       views[name].classList.remove("hidden");
+      window.scrollTo({ top: 0, behavior: "smooth" });
     };
     const generateCode = () => {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
@@ -2445,6 +2458,8 @@
     function stopSoloTimers() {
       clearInterval(soloTimerId);
       soloTimerId = null;
+      clearTimeout(soloAutoAdvanceTimer);
+      soloAutoAdvanceTimer = null;
     }
 
     function pauseSoloAudioIfPlaying() {
@@ -2455,7 +2470,7 @@
     }
 
     function startSoloCountdown() {
-      stopSoloTimers();
+      clearInterval(soloTimerId);
       const txtEl = document.getElementById("solo-timer-text");
       const barEl = document.getElementById("solo-timer-bar");
       txtEl.textContent = `⏱️ ${soloTimeLeft}s`;
@@ -2468,15 +2483,66 @@
         barEl.style.width = `${(Math.max(0, soloTimeLeft) / soloDuration) * 100}%`;
         if (soloTimeLeft > 0 && soloTimeLeft <= 5) sfx.tick();
         if (soloTimeLeft <= 0) {
-          stopSoloTimers();
+          clearInterval(soloTimerId);
+          soloTimerId = null;
           handleSoloTimeout();
         }
       }, 1000);
     }
 
+    function showSoloFinalScreen() {
+      stopSoloTimers();
+      pauseSoloAudioIfPlaying();
+      sfx.fanfare();
+
+      const avgSpeed = soloCorrectCount > 0 ? (soloTotalReaction / soloCorrectCount).toFixed(1) : null;
+      document.getElementById("solo-final-score").textContent = `${soloScore} pts`;
+      document.getElementById("solo-summary").innerHTML = `
+        <div class="summary-item">
+          <span class="summary-icon">🎯</span>
+          <div>
+            <div class="summary-label">Joueur Solo</div>
+            <div class="summary-val">${renderAvatarHTML(soloSelectedAvatar, soloSelectedPhotoDataUrl)} <span style="vertical-align:middle;">${soloPlayerName} — ${soloScore} pts</span></div>
+          </div>
+        </div>
+        <div class="summary-item">
+          <span class="summary-icon">✅</span>
+          <div>
+            <div class="summary-label">Précision</div>
+            <div class="summary-val">${soloCorrectCount} bonne${soloCorrectCount > 1 ? "s" : ""} réponse${soloCorrectCount > 1 ? "s" : ""} / ${soloTracks.length} manches (${soloWrongCount} erreur${soloWrongCount > 1 ? "s" : ""})</div>
+          </div>
+        </div>
+        <div class="summary-item">
+          <span class="summary-icon">⚡</span>
+          <div>
+            <div class="summary-label">Temps de réaction moyen</div>
+            <div class="summary-val">${avgSpeed ? `${avgSpeed}s par bonne réponse` : "Aucune bonne réponse"}</div>
+          </div>
+        </div>
+      `;
+
+      // Afficher immédiatement l'écran de fin sans être bloqué par Firebase
+      showView("soloEnd");
+
+      // Sauvegarder les stats en arrière-plan
+      updatePlaylistStats(
+        [{ name: soloPlayerName, score: soloScore }],
+        { isSolo: true, roundsCount: soloTracks.length }
+      ).catch(() => {});
+    }
+
+    function advanceSoloRound() {
+      soloIndex++;
+      if (soloIndex >= soloTracks.length) {
+        showSoloFinalScreen();
+      } else {
+        launchSoloRound();
+      }
+    }
+
     function revealSoloRound(track, choices, correctIndex) {
       pauseSoloAudioIfPlaying();
-      document.getElementById("solo-correct-label").textContent = choices[correctIndex].label;
+      document.getElementById("solo-correct-label").textContent = choices[correctIndex]?.label || `${track.title} — ${track.artist}`;
       const coverEl = document.getElementById("solo-cover-img");
       if (track.cover) { coverEl.src = track.cover; coverEl.classList.remove("hidden"); }
       else { coverEl.classList.add("hidden"); }
@@ -2484,6 +2550,12 @@
       const nextBtn = document.getElementById("btn-solo-next");
       nextBtn.classList.remove("hidden");
       nextBtn.textContent = soloIndex + 1 >= soloTracks.length ? "Voir mon score final 🏆" : "Manche suivante ➡️";
+
+      // Enchaînement automatique au bout de 3 secondes (sans avoir à scroller)
+      clearTimeout(soloAutoAdvanceTimer);
+      soloAutoAdvanceTimer = setTimeout(() => {
+        hideResultPopup();
+      }, 3000);
     }
 
     function handleSoloTimeout() {
@@ -2511,7 +2583,8 @@
         correctLabel: choices[correctIndex]?.label || `${track.title} — ${track.artist}`,
         cover: track.cover,
         goodStreak: soloGoodStreak,
-        badStreak: soloBadStreak
+        badStreak: soloBadStreak,
+        onClose: advanceSoloRound
       });
       revealSoloRound(track, choices, correctIndex);
     }
@@ -2553,7 +2626,8 @@
         btn.onclick = () => {
           if (soloAnswered) return;
           soloAnswered = true;
-          stopSoloTimers();
+          clearInterval(soloTimerId);
+          soloTimerId = null;
 
           const allBtns = container.querySelectorAll(".choice-btn");
           allBtns.forEach(b => { b.disabled = true; b.classList.add("dimmed"); });
@@ -2597,7 +2671,8 @@
             correctLabel: choices[correctIndex].label,
             cover: track.cover,
             goodStreak: soloGoodStreak,
-            badStreak: soloBadStreak
+            badStreak: soloBadStreak,
+            onClose: advanceSoloRound
           });
           revealSoloRound(track, choices, correctIndex);
         };
@@ -2620,7 +2695,7 @@
 
     async function startSoloGame() {
       soloPlayerName = document.getElementById("solo-player-name").value.trim() || "Joueur Solo";
-      await savePlayerToHistory(soloPlayerName, soloSelectedAvatar, soloSelectedPhotoDataUrl);
+      savePlayerToHistory(soloPlayerName, soloSelectedAvatar, soloSelectedPhotoDataUrl);
 
       const chosenKey = document.getElementById("solo-select-playlist").value;
       if (chosenKey === "__DEFAULT__") {
@@ -2657,58 +2732,24 @@
     document.getElementById("btn-start-solo").onclick = startSoloGame;
     document.getElementById("btn-solo-replay").onclick = startSoloGame;
 
-    document.getElementById("btn-solo-next").onclick = async () => {
-      hideResultPopup();
-      soloIndex++;
-      if (soloIndex >= soloTracks.length) {
-        stopSoloTimers();
-        pauseSoloAudioIfPlaying();
-        sfx.fanfare();
-
-        const avgSpeed = soloCorrectCount > 0 ? (soloTotalReaction / soloCorrectCount).toFixed(1) : null;
-        document.getElementById("solo-final-score").textContent = `${soloScore} pts`;
-        document.getElementById("solo-summary").innerHTML = `
-          <div class="summary-item">
-            <span class="summary-icon">🎯</span>
-            <div>
-              <div class="summary-label">Joueur Solo</div>
-              <div class="summary-val">${renderAvatarHTML(soloSelectedAvatar, soloSelectedPhotoDataUrl)} <span style="vertical-align:middle;">${soloPlayerName} — ${soloScore} pts</span></div>
-            </div>
-          </div>
-          <div class="summary-item">
-            <span class="summary-icon">✅</span>
-            <div>
-              <div class="summary-label">Précision</div>
-              <div class="summary-val">${soloCorrectCount} bonne${soloCorrectCount > 1 ? "s" : ""} réponse${soloCorrectCount > 1 ? "s" : ""} / ${soloTracks.length} manches (${soloWrongCount} erreur${soloWrongCount > 1 ? "s" : ""})</div>
-            </div>
-          </div>
-          <div class="summary-item">
-            <span class="summary-icon">⚡</span>
-            <div>
-              <div class="summary-label">Temps de réaction moyen</div>
-              <div class="summary-val">${avgSpeed ? `${avgSpeed}s par bonne réponse` : "Aucune bonne réponse"}</div>
-            </div>
-          </div>
-        `;
-
-        await updatePlaylistStats(
-          [{ name: soloPlayerName, score: soloScore }],
-          { isSolo: true, roundsCount: soloTracks.length }
-        );
-        showView("soloEnd");
-      } else {
-        await launchSoloRound();
-      }
+    document.getElementById("btn-solo-next").onclick = () => {
+      clearTimeout(soloAutoAdvanceTimer);
+      soloAutoAdvanceTimer = null;
+      soloPopupCallback = null;
+      document.getElementById("result-popup").classList.add("hidden");
+      advanceSoloRound();
     };
 
     document.getElementById("btn-solo-quit").onclick = () => {
       stopSoloTimers();
-      hideResultPopup();
+      soloPopupCallback = null;
+      document.getElementById("result-popup").classList.add("hidden");
       pauseSoloAudioIfPlaying();
       showView("home");
     };
     document.getElementById("btn-solo-end-home").onclick = () => {
-      hideResultPopup();
+      soloPopupCallback = null;
+      document.getElementById("result-popup").classList.add("hidden");
       showView("home");
     };
 
@@ -2896,45 +2937,47 @@
     };
 
     async function updatePlaylistStats(playersObj, opts = {}) {
-      const players = Array.isArray(playersObj) ? playersObj : Object.values(playersObj || {});
-      if (!players.length) return;
+      try {
+        const players = Array.isArray(playersObj) ? playersObj : Object.values(playersObj || {});
+        if (!players.length) return;
 
-      const sortedPlayers = [...players]
-        .sort((a, b) => (b.score || 0) - (a.score || 0))
-        .map(p => ({ name: p.name || "Inconnu", score: p.score || 0 }));
+        const sortedPlayers = [...players]
+          .sort((a, b) => (b.score || 0) - (a.score || 0))
+          .map(p => ({ name: p.name || "Inconnu", score: p.score || 0 }));
 
-      const winner = sortedPlayers[0];
-      const winnerScore = winner?.score || 0;
-      const winnerName = winner?.name || "Inconnu";
+        const winner = sortedPlayers[0];
+        const winnerScore = winner?.score || 0;
+        const winnerName = winner?.name || "Inconnu";
 
-      if (activePlaylistKey) {
-        const plRef = ref(db, `sharedPlaylists/${activePlaylistKey}`);
-        const snap = await get(plRef);
-        if (snap.exists()) {
-          const current = snap.val();
-          const updates = {
-            playCount: (current.playCount || 0) + 1,
-            lastPlayedAt: Date.now()
-          };
+        if (activePlaylistKey) {
+          const plRef = ref(db, `sharedPlaylists/${activePlaylistKey}`);
+          const snap = await get(plRef);
+          if (snap.exists()) {
+            const current = snap.val();
+            const updates = {
+              playCount: (current.playCount || 0) + 1,
+              lastPlayedAt: Date.now()
+            };
 
-          if (winnerScore > (current.recordScore || 0)) {
-            updates.recordScore = winnerScore;
-            updates.recordHolder = winnerName;
-            updates.recordDate = Date.now();
+            if (winnerScore > (current.recordScore || 0)) {
+              updates.recordScore = winnerScore;
+              updates.recordHolder = winnerName;
+              updates.recordDate = Date.now();
+            }
+
+            await update(plRef, updates);
           }
-
-          await update(plRef, updates);
         }
-      }
 
-      await set(push(ref(db, "gameHistory")), {
-        playlistName: activePlaylistLabel || "Démo par défaut",
-        playlistKey: activePlaylistKey || null,
-        rounds: opts.roundsCount ?? gameTracks.length,
-        isSolo: Boolean(opts.isSolo),
-        playedAt: Date.now(),
-        ranking: sortedPlayers
-      });
+        await set(push(ref(db, "gameHistory")), {
+          playlistName: activePlaylistLabel || "Démo par défaut",
+          playlistKey: activePlaylistKey || null,
+          rounds: opts.roundsCount ?? gameTracks.length,
+          isSolo: Boolean(opts.isSolo),
+          playedAt: Date.now(),
+          ranking: sortedPlayers
+        });
+      } catch (e) {}
     }
 
     document.getElementById("btn-next-round").onclick = async () => {
@@ -2943,11 +2986,11 @@
       roundIndex++;
       if (roundIndex >= gameTracks.length) {
         sfx.fanfare();
-        await update(ref(db, `rooms/${currentRoom}`), { state: "finished" });
-        await updatePlaylistStats(latestPlayers);
         document.getElementById("host-summary").innerHTML = buildSummaryHTML(latestPlayers);
         renderScoreboard("final-scoreboard", Object.values(latestPlayers));
         showView("podium");
+        update(ref(db, `rooms/${currentRoom}`), { state: "finished" }).catch(() => {});
+        updatePlaylistStats(latestPlayers).catch(() => {});
       } else {
         await launchRound();
       }
@@ -2956,7 +2999,8 @@
     // --- JOUEUR : ABANDON & RETOUR ---
     async function leavePlayerGame() {
       clearInterval(playerTimerInterval);
-      hideResultPopup();
+      soloPopupCallback = null;
+      document.getElementById("result-popup").classList.add("hidden");
       const roomToLeave = currentRoom;
       const pidToLeave = playerId;
       currentRoom = null;
@@ -2992,7 +3036,7 @@
       const name = document.getElementById("input-name").value.trim();
       if (code.length !== 4 || !name) return alert("Code à 4 caractères et pseudo requis.");
 
-      await savePlayerToHistory(name, selectedAvatar, selectedPhotoDataUrl);
+      savePlayerToHistory(name, selectedAvatar, selectedPhotoDataUrl);
 
       currentRoom = code;
       const norm = normalizePlayerKeyName(name);
@@ -3055,11 +3099,13 @@
           if (round.roundNumber !== lastRenderedRound || round.startTime !== window._lastStartTime) {
             lastRenderedRound = round.roundNumber;
             window._lastStartTime = round.startTime;
-            hideResultPopup();
+            soloPopupCallback = null;
+            document.getElementById("result-popup").classList.add("hidden");
             renderPlayerChoices(round);
           }
         } else if (roomData.state === "finished") {
-          hideResultPopup();
+          soloPopupCallback = null;
+          document.getElementById("result-popup").classList.add("hidden");
           document.getElementById("player-waiting").classList.add("hidden");
           document.getElementById("player-quiz").classList.add("hidden");
           document.getElementById("player-finished").classList.remove("hidden");
