@@ -66,30 +66,37 @@
     .hidden { display: none !important; }
 
     .app-logo {
-      width: 110px;
-      height: 110px;
+      width: 105px;
+      height: 105px;
       object-fit: contain;
       border-radius: 22px;
       margin-bottom: 0.75rem;
       box-shadow: 0 8px 24px rgba(0,0,0,0.4);
     }
 
-    input {
+    input, select {
       width: 100%;
-      padding: 0.9rem 1rem;
-      margin: 0.4rem 0 0.75rem;
+      padding: 0.85rem 1rem;
+      margin: 0.35rem 0 0.65rem;
       border-radius: 12px;
       border: 1px solid rgba(148, 163, 184, 0.25);
-      background: rgba(15, 23, 42, 0.8);
+      background: rgba(15, 23, 42, 0.85);
       color: var(--text);
       font-size: 0.95rem;
       outline: none;
-      transition: border-color 0.2s, box-shadow 0.2s;
     }
-    input:focus {
+    input:focus, select:focus {
       border-color: var(--accent);
       box-shadow: 0 0 0 3px var(--accent-glow);
     }
+    .settings-grid {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.75rem;
+      margin: 0.75rem 0;
+      text-align: left;
+    }
+    .settings-grid label { font-size: 0.8rem; color: var(--muted); font-weight: 700; display: block; margin-bottom: 0.15rem; }
 
     button {
       width: 100%;
@@ -114,7 +121,6 @@
       box-shadow: none;
       border: 1px solid rgba(148, 163, 184, 0.15);
     }
-    button.secondary:hover:not(:disabled) { background: rgba(71, 85, 105, 0.95); }
     button.spotify-btn {
       background: linear-gradient(135deg, var(--spotify), #16a34a);
       color: #052e16;
@@ -127,7 +133,6 @@
       align-items: center;
       justify-content: center;
       gap: 0.5rem;
-      box-shadow: 0 4px 14px rgba(99, 102, 241, 0.35);
     }
 
     .room-code {
@@ -144,7 +149,6 @@
       border-radius: 16px;
       display: inline-block;
       margin: 0.75rem 0;
-      box-shadow: 0 10px 25px rgba(0,0,0,0.35);
     }
     .spotify-box {
       background: rgba(15, 23, 42, 0.7);
@@ -171,15 +175,20 @@
       font-size: 0.9rem;
       font-weight: 700;
     }
+    .player-badge.answered {
+      background: rgba(34, 197, 94, 0.22);
+      border-color: #22c55e;
+      color: #86efac;
+    }
 
-    /* Barre de progression Timer 20s */
+    /* Barre de progression Timer */
     .timer-wrapper {
       width: 100%;
       background: rgba(15, 23, 42, 0.85);
       border-radius: 999px;
       height: 12px;
       overflow: hidden;
-      margin: 0.75rem 0;
+      margin: 0.65rem 0;
       border: 1px solid rgba(148, 163, 184, 0.15);
     }
     .timer-bar {
@@ -190,128 +199,110 @@
     }
 
     /* Boutons de réponses QCM design (A/B/C/D) */
-    .choices-grid {
-      display: grid;
-      grid-template-columns: 1fr;
-      gap: 0.85rem;
-      margin-top: 1.25rem;
-    }
+    .choices-grid { display: grid; grid-template-columns: 1fr; gap: 0.8rem; margin-top: 1.1rem; }
     .choice-btn {
       display: flex;
       align-items: center;
       gap: 0.9rem;
       text-align: left;
-      padding: 1rem 1.1rem;
+      padding: 0.95rem 1.1rem;
       border-radius: 16px;
       color: #fff;
-      font-size: 0.98rem;
+      font-size: 0.96rem;
       font-weight: 700;
       border: 2px solid rgba(255,255,255,0.12);
-      box-shadow: 0 6px 16px rgba(0,0,0,0.25);
     }
     .choice-letter {
-      min-width: 34px;
-      height: 34px;
-      border-radius: 10px;
+      min-width: 34px; height: 34px; border-radius: 10px;
       background: rgba(0,0,0,0.25);
-      display: flex;
-      align-items: center;
-      justify-content: center;
-      font-weight: 900;
-      font-size: 1rem;
+      display: flex; align-items: center; justify-content: center;
+      font-weight: 900; font-size: 1rem;
     }
     .choice-a { background: linear-gradient(135deg, #2563eb, #1d4ed8); }
     .choice-b { background: linear-gradient(135deg, #db2777, #be185d); }
     .choice-c { background: linear-gradient(135deg, #d97706, #b45309); }
     .choice-d { background: linear-gradient(135deg, #7c3aed, #6d28d9); }
     .choice-btn.dimmed { opacity: 0.45; }
-    .choice-btn.correct { background: linear-gradient(135deg, #22c55e, #16a34a) !important; border-color: #86efac; transform: scale(1.02); opacity: 1 !important; }
+    .choice-btn.correct { background: linear-gradient(135deg, #22c55e, #16a34a) !important; border-color: #86efac; opacity: 1 !important; }
     .choice-btn.wrong { background: linear-gradient(135deg, #ef4444, #dc2626) !important; border-color: #fca5a5; opacity: 1 !important; }
 
     .scoreboard { list-style: none; padding: 0; margin: 1rem 0; text-align: left; }
     .scoreboard li {
-      display: flex;
-      justify-content: space-between;
-      align-items: center;
+      display: flex; justify-content: space-between; align-items: center;
       background: rgba(15, 23, 42, 0.75);
       border: 1px solid rgba(148, 163, 184, 0.12);
-      padding: 0.8rem 1rem;
-      border-radius: 12px;
-      margin-bottom: 0.55rem;
-      font-weight: 700;
+      padding: 0.75rem 1rem; border-radius: 12px; margin-bottom: 0.5rem; font-weight: 700;
     }
-    .status { color: var(--muted); font-size: 0.9rem; margin: 0.4rem 0; }
+    .status { color: var(--muted); font-size: 0.9rem; margin: 0.35rem 0; }
     .round-pill {
       display: inline-block;
       background: rgba(56, 189, 248, 0.16);
       border: 1px solid rgba(56, 189, 248, 0.35);
       color: var(--accent);
-      padding: 0.35rem 0.9rem;
+      padding: 0.3rem 0.85rem;
       border-radius: 999px;
       font-size: 0.85rem;
       font-weight: 800;
-      margin-bottom: 0.5rem;
     }
     .track-reveal {
       background: rgba(34, 197, 94, 0.12);
-      padding: 1.1rem;
+      padding: 1rem;
       border-radius: 16px;
       margin: 1rem 0;
       border: 1px solid rgba(34, 197, 94, 0.4);
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    .album-cover {
+      width: 110px; height: 110px; border-radius: 14px;
+      object-fit: cover; box-shadow: 0 8px 20px rgba(0,0,0,0.45);
     }
 
-    /* Pop-up (Modal) Bonne / Mauvaise réponse */
+    /* Pop-up Bonne / Mauvaise réponse */
     .popup-overlay {
-      position: fixed;
-      inset: 0;
-      background: rgba(9, 13, 22, 0.78);
+      position: fixed; inset: 0;
+      background: rgba(9, 13, 22, 0.8);
       backdrop-filter: blur(8px);
-      display: flex;
-      justify-content: center;
-      align-items: center;
-      padding: 1.5rem;
-      z-index: 999;
-      animation: fadeIn 0.2s ease;
+      display: flex; justify-content: center; align-items: center;
+      padding: 1.5rem; z-index: 999;
     }
-    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .popup-box {
+      width: 100%; max-width: 360px; border-radius: 24px;
+      padding: 1.75rem 1.5rem; text-align: center;
+      box-shadow: 0 25px 60px rgba(0,0,0,0.65);
+      animation: popIn 0.3s cubic-bezier(.17,.67,.29,1.25);
+    }
     @keyframes popIn {
       0% { transform: scale(0.75); opacity: 0; }
       70% { transform: scale(1.04); opacity: 1; }
       100% { transform: scale(1); opacity: 1; }
     }
-    .popup-box {
-      width: 100%;
-      max-width: 360px;
-      border-radius: 24px;
-      padding: 2rem 1.5rem;
-      text-align: center;
-      box-shadow: 0 25px 60px rgba(0,0,0,0.65);
-      animation: popIn 0.32s cubic-bezier(.17,.67,.29,1.25);
+    .popup-box.success { background: linear-gradient(160deg, #16a34a, #14532d); border: 2px solid #86efac; }
+    .popup-box.error { background: linear-gradient(160deg, #dc2626, #7f1d1d); border: 2px solid #fca5a5; }
+    .popup-icon { font-size: 3rem; margin-bottom: 0.25rem; }
+    .popup-title { font-size: 1.5rem; font-weight: 900; margin: 0 0 0.25rem; }
+    .popup-points { font-size: 1.2rem; font-weight: 800; color: #fef08a; margin: 0.25rem 0; }
+    .streak-badge {
+      display: inline-block; background: rgba(245, 158, 11, 0.25);
+      border: 1px solid #fbbf24; color: #fef08a;
+      padding: 0.25rem 0.7rem; border-radius: 999px; font-size: 0.85rem; font-weight: 800; margin: 0.35rem 0;
     }
-    .popup-box.success {
-      background: linear-gradient(160deg, #16a34a, #14532d);
-      border: 2px solid #86efac;
-    }
-    .popup-box.error {
-      background: linear-gradient(160deg, #dc2626, #7f1d1d);
-      border: 2px solid #fca5a5;
-    }
-    .popup-icon { font-size: 3.5rem; margin-bottom: 0.4rem; }
-    .popup-title { font-size: 1.6rem; font-weight: 900; margin: 0 0 0.4rem; }
-    .popup-points { font-size: 1.25rem; font-weight: 800; color: #fef08a; margin: 0.4rem 0; }
-    .popup-answer { font-size: 0.95rem; opacity: 0.95; margin-top: 0.5rem; }
   </style>
 </head>
 <body>
 
-  <!-- POP-UP BONNE / MAUVAISE RÉPONSE -->
+  <!-- POP-UP RÉSULTAT JOUEUR -->
   <div id="result-popup" class="popup-overlay hidden">
     <div id="result-popup-box" class="popup-box success">
       <div id="popup-icon" class="popup-icon">🎉</div>
       <div id="popup-title" class="popup-title">Bonne réponse !</div>
       <div id="popup-points" class="popup-points">+850 pts</div>
-      <div id="popup-answer" class="popup-answer"></div>
-      <button id="btn-close-popup" class="secondary" style="margin-top:1.25rem; background:rgba(255,255,255,0.18); border:none;">OK</button>
+      <div id="popup-streak" class="streak-badge hidden"></div>
+      <img id="popup-cover" class="album-cover hidden" style="margin:0.5rem auto;" alt="Pochette" />
+      <div id="popup-answer" style="font-size:0.95rem; margin-top:0.3rem;"></div>
+      <button id="btn-close-popup" class="secondary" style="margin-top:1rem; background:rgba(255,255,255,0.18); border:none;">OK</button>
     </div>
   </div>
 
@@ -325,19 +316,15 @@
     <button id="btn-install-pwa" class="secondary hidden" style="margin-top:0.75rem;">📲 Installer l'application</button>
   </div>
 
-  <!-- 2. HÔTE : SALON D'ATTENTE + CONNEXION SPOTIFY + CAST -->
+  <!-- 2. HÔTE : SALON D'ATTENTE -->
   <div id="view-host-lobby" class="card hidden">
     <h2>Salon créé !</h2>
     <div id="host-room-code" class="room-code">----</div>
     <div id="qrcode"></div>
 
-    <!-- Bouton Google Cast -->
-    <button id="btn-cast" class="cast-btn">
-      <span>📺 Caster sur Google Home / TV</span>
-    </button>
+    <button id="btn-cast" class="cast-btn">📺 Caster sur Google Home / TV</button>
     <p id="cast-hint" class="status" style="font-size:0.8rem;"></p>
 
-    <!-- Configuration Spotify -->
     <div class="spotify-box">
       <div style="display:flex; justify-content:space-between; align-items:center;">
         <strong>🎧 Source Spotify Premium</strong>
@@ -347,9 +334,30 @@
 
       <div id="spotify-playlist-section" class="hidden" style="margin-top:0.75rem;">
         <input type="text" id="input-playlist-url" placeholder="Colle le lien d'une playlist Spotify..." />
-        <button id="btn-load-playlist" class="secondary" style="margin-top:0;">Charger la playlist</button>
+        <button id="btn-load-playlist" class="secondary" style="margin-top:0;">Charger toute la playlist</button>
         <button id="btn-load-liked" class="secondary" style="margin-top:0.45rem;">❤️ Charger mes Titres likés</button>
         <p id="playlist-info" class="status" style="margin-top:0.5rem;"></p>
+      </div>
+    </div>
+
+    <!-- Paramètres de la partie -->
+    <div class="settings-grid">
+      <div>
+        <label for="select-rounds">Nombre de manches</label>
+        <select id="select-rounds">
+          <option value="5">5 manches</option>
+          <option value="10" selected>10 manches</option>
+          <option value="15">15 manches</option>
+          <option value="20">20 manches</option>
+        </select>
+      </div>
+      <div>
+        <label for="select-duration">Durée d'écoute</label>
+        <select id="select-duration">
+          <option value="10">10 secondes</option>
+          <option value="20" selected>20 secondes</option>
+          <option value="30">30 secondes</option>
+        </select>
       </div>
     </div>
 
@@ -362,19 +370,21 @@
   <!-- 3. HÔTE : PARTIE EN COURS -->
   <div id="view-host-game" class="card hidden">
     <span class="round-pill" id="host-round-indicator">Manche 1 / 10</span>
-    <h2 id="host-status-title">🎵 Écoutez l'extrait...</h2>
+    <h2 id="host-status-title" style="margin-top:0.5rem;">🎵 Écoutez l'extrait...</h2>
     <p class="status" id="host-answer-progress">0 / 0 joueur(s) ont répondu</p>
+    <ul id="host-game-players" class="players-list"></ul>
 
-    <p id="host-timer" style="font-size:1.7rem; font-weight:900; color:var(--accent); margin:0.3rem 0;">⏱️ 20s</p>
+    <p id="host-timer" style="font-size:1.7rem; font-weight:900; color:var(--accent); margin:0.2rem 0;">⏱️ 20s</p>
     <div class="timer-wrapper"><div id="host-timer-bar" class="timer-bar"></div></div>
 
-    <div style="display:flex; gap:0.5rem; margin:0.75rem 0;">
+    <div style="display:flex; gap:0.5rem; margin:0.65rem 0;">
       <button id="btn-pause-audio" class="secondary" style="margin:0;">⏸️ Pause / Reprendre</button>
     </div>
 
     <div id="host-reveal-box" class="track-reveal hidden">
-      <div class="status" style="color:#86efac;">La bonne réponse était :</div>
-      <h3 id="host-correct-label" style="margin: 0.3rem 0 0; color: #fff;"></h3>
+      <img id="host-cover-img" class="album-cover hidden" alt="Pochette album" />
+      <div class="status" style="color:#86efac; margin:0;">La bonne réponse était :</div>
+      <h3 id="host-correct-label" style="margin: 0; color: #fff;"></h3>
     </div>
 
     <h3>Classement en direct</h3>
@@ -408,7 +418,7 @@
 
     <div id="player-quiz" class="hidden">
       <span class="round-pill" id="player-round-indicator">Manche 1</span>
-      <h3 style="margin-bottom:0.25rem;">Quel est ce morceau ?</h3>
+      <h3 style="margin:0.4rem 0 0.25rem;">Quel est ce morceau ?</h3>
       <div class="timer-wrapper"><div id="player-timer-bar" class="timer-bar"></div></div>
       <div id="choices-container" class="choices-grid"></div>
     </div>
@@ -424,14 +434,43 @@
   <div id="view-podium" class="card hidden">
     <h1>🏆 Podium Final</h1>
     <ul id="final-scoreboard" class="scoreboard"></ul>
-    <button id="btn-restart" class="secondary">Nouvelle partie</button>
+    <button id="btn-play-again">🔁 Rejouer avec les mêmes joueurs</button>
+    <button id="btn-restart" class="secondary">Nouveau salon</button>
   </div>
 
   <script type="module">
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, push, onValue, update } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // --- ENREGISTREMENT SERVICE WORKER PWA ---
+    // --- EFFETS SONORES (WEB AUDIO API) ---
+    let audioCtx = null;
+    function getAudioCtx() {
+      if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+      return audioCtx;
+    }
+    function playTone(freq, duration, type = "sine", vol = 0.12) {
+      try {
+        const ctx = getAudioCtx();
+        const osc = ctx.createOscillator();
+        const gain = ctx.createGain();
+        osc.type = type;
+        osc.frequency.setValueAtTime(freq, ctx.currentTime);
+        gain.gain.setValueAtTime(vol, ctx.currentTime);
+        gain.gain.exponentialRampToValueAtTime(0.001, ctx.currentTime + duration);
+        osc.connect(gain);
+        gain.connect(ctx.destination);
+        osc.start();
+        osc.stop(ctx.currentTime + duration);
+      } catch (e) {}
+    }
+    const sfx = {
+      tick: () => playTone(880, 0.06, "triangle", 0.08),
+      correct: () => { playTone(523, 0.12, "sine", 0.15); setTimeout(() => playTone(659, 0.15, "sine", 0.15), 90); setTimeout(() => playTone(784, 0.28, "sine", 0.16), 180); },
+      wrong: () => { playTone(220, 0.18, "sawtooth", 0.1); setTimeout(() => playTone(165, 0.28, "sawtooth", 0.1), 140); },
+      fanfare: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.22, "triangle", 0.15), i * 120)); }
+    };
+
+    // --- SERVICE WORKER PWA ---
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
@@ -463,15 +502,13 @@
       if (window.cast && cast.framework) {
         cast.framework.CastContext.getInstance().requestSession()
           .then(() => { hint.textContent = "✅ Session Cast connectée !"; })
-          .catch(() => {
-            hint.textContent = "💡 Sur Chrome, utilise le menu ⋮ → Enregistrer et partager → Caster... pour diffuser l'onglet et l'audio Spotify vers ton Google Home Speaker ou Google TV Streamer.";
-          });
+          .catch(() => { hint.textContent = "💡 Sur Chrome : ⋮ → Enregistrer et partager → Caster... pour envoyer l'audio vers ton Google Home Speaker ou Google TV Streamer."; });
       } else {
-        hint.textContent = "💡 Sur Chrome, clique sur ⋮ → Enregistrer et partager → Caster... pour envoyer l'audio vers ton Google Home Speaker ou Google TV Streamer.";
+        hint.textContent = "💡 Sur Chrome : ⋮ → Enregistrer et partager → Caster...";
       }
     };
 
-    // 1. CONFIG FIREBASE
+    // --- FIREBASE & SPOTIFY CONFIG ---
     const firebaseConfig = {
       apiKey: "AIzaSyBFRtr6HFCucGNH2brMafUr6m2LGfHsmE0",
       authDomain: "spotiquizz-5a325.firebaseapp.com",
@@ -481,8 +518,6 @@
       messagingSenderId: "1007236681393",
       appId: "1:1007236681393:web:1705211d4107d687ea5c90"
     };
-
-    // 2. CLIENT ID SPOTIFY & REDIRECT URI FIXÉE
     const SPOTIFY_CLIENT_ID = "b1fa52d220c94c389663ebf6587aefe2";
     const REDIRECT_URI = "https://wadewilson50.github.io/Spotiquizz/";
     const SPOTIFY_SCOPES = "streaming user-read-email user-read-private user-library-read playlist-read-private playlist-read-collaborative user-modify-playback-state";
@@ -491,22 +526,25 @@
     const db = getDatabase(app);
 
     let playlistTracks = [
-      { title: "Blinding Lights", artist: "The Weeknd", uri: null },
-      { title: "Get Lucky", artist: "Daft Punk", uri: null },
-      { title: "Papaoutai", artist: "Stromae", uri: null },
-      { title: "Shape of You", artist: "Ed Sheeran", uri: null },
-      { title: "Take On Me", artist: "a-ha", uri: null }
+      { title: "Blinding Lights", artist: "The Weeknd", uri: null, cover: null },
+      { title: "Get Lucky", artist: "Daft Punk", uri: null, cover: null },
+      { title: "Papaoutai", artist: "Stromae", uri: null, cover: null },
+      { title: "Shape of You", artist: "Ed Sheeran", uri: null, cover: null },
+      { title: "Take On Me", artist: "a-ha", uri: null, cover: null }
     ];
 
     let spotifyToken = localStorage.getItem("spotify_access_token") || null;
+    let spotifyRefreshToken = localStorage.getItem("spotify_refresh_token") || null;
     let spotifyPlayer = null;
     let spotifyDeviceId = null;
     let countdownInterval = null;
     let autoNextTimer = null;
     let playerTimerInterval = null;
+    let roundDuration = 20;
+    let roundRevealed = false;
 
     // --- POP-UP RÉSULTAT JOUEUR ---
-    function showResultPopup({ isRight, points, reactionTime, correctLabel }) {
+    function showResultPopup({ isRight, points, reactionTime, correctLabel, cover, streak }) {
       const popup = document.getElementById("result-popup");
       const box = document.getElementById("result-popup-box");
       box.className = `popup-box ${isRight ? "success" : "error"}`;
@@ -515,67 +553,91 @@
       document.getElementById("popup-points").textContent = isRight
         ? `+${points} pts (${reactionTime.toFixed(1)}s)`
         : "0 pt cette manche";
+      const streakEl = document.getElementById("popup-streak");
+      if (isRight && streak >= 2) {
+        streakEl.textContent = `🔥 Série de ${streak} ! (+100 pts bonus)`;
+        streakEl.classList.remove("hidden");
+      } else {
+        streakEl.classList.add("hidden");
+      }
+      const coverEl = document.getElementById("popup-cover");
+      if (cover) { coverEl.src = cover; coverEl.classList.remove("hidden"); }
+      else { coverEl.classList.add("hidden"); }
       document.getElementById("popup-answer").textContent = `C'était : ${correctLabel}`;
       popup.classList.remove("hidden");
     }
-    function hideResultPopup() {
-      document.getElementById("result-popup").classList.add("hidden");
-    }
+    const hideResultPopup = () => document.getElementById("result-popup").classList.add("hidden");
     document.getElementById("btn-close-popup").onclick = hideResultPopup;
 
-    // --- AUTHENTIFICATION SPOTIFY PKCE ---
+    // --- AUTHENTIFICATION & REFRESH TOKEN SPOTIFY PKCE ---
     function generateRandomString(length) {
-      const possible = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
-      const values = crypto.getRandomValues(new Uint8Array(length));
-      return values.reduce((acc, x) => acc + possible[x % possible.length], "");
+      const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
+      return Array.from(crypto.getRandomValues(new Uint8Array(length)), x => chars[x % chars.length]).join("");
     }
-    async function sha256(plain) {
-      const encoder = new TextEncoder();
-      return window.crypto.subtle.digest("SHA-256", encoder.encode(plain));
-    }
+    async function sha256(plain) { return window.crypto.subtle.digest("SHA-256", new TextEncoder().encode(plain)); }
     function base64encode(input) {
-      return btoa(String.fromCharCode(...new Uint8Array(input)))
-        .replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
+      return btoa(String.fromCharCode(...new Uint8Array(input))).replace(/=/g, "").replace(/\+/g, "-").replace(/\//g, "_");
     }
 
     async function redirectToSpotifyLogin() {
-      const codeVerifier = generateRandomString(64);
-      const codeChallenge = base64encode(await sha256(codeVerifier));
-      localStorage.setItem("spotify_code_verifier", codeVerifier);
+      const verifier = generateRandomString(64);
+      const challenge = base64encode(await sha256(verifier));
+      localStorage.setItem("spotify_code_verifier", verifier);
       const authUrl = new URL("https://accounts.spotify.com/authorize");
       authUrl.search = new URLSearchParams({
-        response_type: "code",
-        client_id: SPOTIFY_CLIENT_ID,
-        scope: SPOTIFY_SCOPES,
-        code_challenge_method: "S256",
-        code_challenge: codeChallenge,
-        redirect_uri: REDIRECT_URI,
-        state: "host_login"
+        response_type: "code", client_id: SPOTIFY_CLIENT_ID, scope: SPOTIFY_SCOPES,
+        code_challenge_method: "S256", code_challenge: challenge, redirect_uri: REDIRECT_URI, state: "host_login"
       }).toString();
       window.location.href = authUrl.toString();
     }
 
     async function exchangeCodeForToken(code) {
-      const codeVerifier = localStorage.getItem("spotify_code_verifier");
-      const response = await fetch("https://accounts.spotify.com/api/token", {
+      const verifier = localStorage.getItem("spotify_code_verifier");
+      const res = await fetch("https://accounts.spotify.com/api/token", {
         method: "POST",
         headers: { "Content-Type": "application/x-www-form-urlencoded" },
-        body: new URLSearchParams({
-          client_id: SPOTIFY_CLIENT_ID,
-          grant_type: "authorization_code",
-          code,
-          redirect_uri: REDIRECT_URI,
-          code_verifier: codeVerifier
-        })
+        body: new URLSearchParams({ client_id: SPOTIFY_CLIENT_ID, grant_type: "authorization_code", code, redirect_uri: REDIRECT_URI, code_verifier: verifier })
       });
-      const data = await response.json();
+      const data = await res.json();
       if (data.access_token) {
         spotifyToken = data.access_token;
         localStorage.setItem("spotify_access_token", spotifyToken);
+        if (data.refresh_token) {
+          spotifyRefreshToken = data.refresh_token;
+          localStorage.setItem("spotify_refresh_token", spotifyRefreshToken);
+        }
         window.history.replaceState({}, document.title, REDIRECT_URI);
         return true;
       }
       return false;
+    }
+
+    async function refreshSpotifyToken() {
+      if (!spotifyRefreshToken) return false;
+      const res = await fetch("https://accounts.spotify.com/api/token", {
+        method: "POST",
+        headers: { "Content-Type": "application/x-www-form-urlencoded" },
+        body: new URLSearchParams({ client_id: SPOTIFY_CLIENT_ID, grant_type: "refresh_token", refresh_token: spotifyRefreshToken })
+      });
+      const data = await res.json();
+      if (data.access_token) {
+        spotifyToken = data.access_token;
+        localStorage.setItem("spotify_access_token", spotifyToken);
+        if (data.refresh_token) {
+          spotifyRefreshToken = data.refresh_token;
+          localStorage.setItem("spotify_refresh_token", spotifyRefreshToken);
+        }
+        return true;
+      }
+      return false;
+    }
+
+    async function spotifyFetch(url) {
+      let res = await fetch(url, { headers: { Authorization: `Bearer ${spotifyToken}` } });
+      if (res.status === 401 && await refreshSpotifyToken()) {
+        res = await fetch(url, { headers: { Authorization: `Bearer ${spotifyToken}` } });
+      }
+      return res;
     }
 
     function initSpotifyPlayer() {
@@ -591,17 +653,16 @@
         st.textContent = "✅ Prêt (Audio actif)";
         st.style.color = "var(--success)";
       });
-      spotifyPlayer.addListener("authentication_error", () => {
-        localStorage.removeItem("spotify_access_token");
-        spotifyToken = null;
-        document.getElementById("spotify-status").textContent = "Session expirée";
+      spotifyPlayer.addListener("authentication_error", async () => {
+        if (!await refreshSpotifyToken()) {
+          localStorage.removeItem("spotify_access_token");
+          spotifyToken = null;
+          document.getElementById("spotify-status").textContent = "Session expirée";
+        }
       });
       spotifyPlayer.connect();
     }
-
-    window.onSpotifyWebPlaybackSDKReady = () => {
-      if (spotifyToken) initSpotifyPlayer();
-    };
+    window.onSpotifyWebPlaybackSDKReady = () => { if (spotifyToken) initSpotifyPlayer(); };
 
     function markSpotifyConnected() {
       document.getElementById("btn-spotify-login").classList.add("hidden");
@@ -610,99 +671,70 @@
       initSpotifyPlayer();
     }
 
-    function extractPlaylistId(url) {
-      const match = url.match(/playlist\/([a-zA-Z0-9]+)/);
-      return match ? match[1] : null;
+    // --- CHARGEMENT PAGINÉ PLAYLIST & TITRES LIKÉS ---
+    async function loadAllPages(initialUrl, isLiked = false) {
+      const infoEl = document.getElementById("playlist-info");
+      let url = initialUrl;
+      const loaded = [];
+      try {
+        while (url) {
+          infoEl.textContent = `Chargement... (${loaded.length} titres trouvés)`;
+          infoEl.style.color = "var(--muted)";
+          const res = await spotifyFetch(url);
+          if (!res.ok) {
+            const errBody = await res.json().catch(() => ({}));
+            throw new Error(`Erreur ${res.status} : ${errBody?.error?.message || res.statusText}`);
+          }
+          const data = await res.json();
+          const items = (data.items || [])
+            .map(entry => isLiked ? entry.track : (entry.item || entry.track))
+            .filter(t => t && t.uri && t.name && t.artists?.length)
+            .map(t => ({
+              title: t.name,
+              artist: t.artists.map(a => a.name).join(", "),
+              uri: t.uri,
+              cover: t.album?.images?.[0]?.url || null
+            }));
+          loaded.push(...items);
+          url = data.next || null;
+          if (loaded.length >= 500) break; // Limite de sécurité
+        }
+        if (loaded.length < 4) throw new Error("Il faut au moins 4 titres pour générer un QCM.");
+        playlistTracks = loaded;
+        infoEl.textContent = `✅ ${loaded.length} titres chargés avec pochettes !`;
+        infoEl.style.color = "var(--success)";
+      } catch (err) {
+        infoEl.textContent = `❌ ${err.message}`;
+        infoEl.style.color = "var(--danger)";
+      }
     }
 
-    async function loadSpotifyPlaylist(url) {
-      const playlistId = extractPlaylistId(url);
-      if (!playlistId) return alert("Lien de playlist Spotify invalide.");
-      const infoEl = document.getElementById("playlist-info");
-      if (playlistId.startsWith("37i9d")) {
-        infoEl.textContent = "❌ Spotify bloque ses playlists officielles (37i9d...). Copie ses titres dans une nouvelle playlist sur ton compte.";
+    document.getElementById("btn-load-playlist").onclick = () => {
+      const url = document.getElementById("input-playlist-url").value.trim();
+      const match = url.match(/playlist\/([a-zA-Z0-9]+)/);
+      if (!match) return alert("Lien de playlist Spotify invalide.");
+      if (match[1].startsWith("37i9d")) {
+        const infoEl = document.getElementById("playlist-info");
+        infoEl.textContent = "❌ Spotify bloque ses playlists officielles (37i9d...). Copie-la sur ton compte.";
         infoEl.style.color = "var(--danger)";
         return;
       }
-      infoEl.textContent = "Chargement des titres...";
-      infoEl.style.color = "var(--muted)";
-      try {
-        const res = await fetch(`https://api.spotify.com/v1/playlists/${playlistId}/items?limit=100`, {
-          headers: { Authorization: `Bearer ${spotifyToken}` }
-        });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          if (res.status === 401) {
-            localStorage.removeItem("spotify_access_token");
-            spotifyToken = null;
-            document.getElementById("btn-spotify-login").classList.remove("hidden");
-            throw new Error("Session expirée (401). Reconnecte-toi à Spotify.");
-          }
-          throw new Error(`Erreur ${res.status} : ${errBody?.error?.message || res.statusText}`);
-        }
-        const data = await res.json();
-        const loaded = (data.items || [])
-          .map(entry => entry.item || entry.track)
-          .filter(t => t && t.uri && t.name && t.artists?.length)
-          .map(t => ({
-            title: t.name,
-            artist: t.artists.map(a => a.name).join(", "),
-            uri: t.uri
-          }));
-        if (loaded.length < 4) throw new Error("Il faut au moins 4 titres dans la playlist.");
-        playlistTracks = loaded;
-        infoEl.textContent = `✅ ${loaded.length} titres chargés avec succès !`;
-        infoEl.style.color = "var(--success)";
-      } catch (err) {
-        infoEl.textContent = `❌ ${err.message}`;
-        infoEl.style.color = "var(--danger)";
-      }
-    }
-
-    async function loadLikedTracks() {
-      const infoEl = document.getElementById("playlist-info");
-      infoEl.textContent = "Chargement de tes Titres likés...";
-      infoEl.style.color = "var(--muted)";
-      try {
-        const res = await fetch("https://api.spotify.com/v1/me/tracks?limit=50", {
-          headers: { Authorization: `Bearer ${spotifyToken}` }
-        });
-        if (!res.ok) {
-          const errBody = await res.json().catch(() => ({}));
-          throw new Error(`Erreur ${res.status} : ${errBody?.error?.message || res.statusText}`);
-        }
-        const data = await res.json();
-        const loaded = (data.items || [])
-          .map(entry => entry.track)
-          .filter(t => t && t.uri && t.name && t.artists?.length)
-          .map(t => ({
-            title: t.name,
-            artist: t.artists.map(a => a.name).join(", "),
-            uri: t.uri
-          }));
-        if (loaded.length < 4) throw new Error("Il faut au moins 4 titres likés.");
-        playlistTracks = loaded;
-        infoEl.textContent = `✅ ${loaded.length} titres likés chargés avec succès !`;
-        infoEl.style.color = "var(--success)";
-      } catch (err) {
-        infoEl.textContent = `❌ ${err.message}`;
-        infoEl.style.color = "var(--danger)";
-      }
-    }
+      loadAllPages(`https://api.spotify.com/v1/playlists/${match[1]}/items?limit=100`, false);
+    };
+    document.getElementById("btn-load-liked").onclick = () => {
+      loadAllPages("https://api.spotify.com/v1/me/tracks?limit=50", true);
+    };
 
     async function playSpotifySnippet(trackUri) {
       if (!trackUri || !spotifyDeviceId || !spotifyToken) return;
       await fetch(`https://api.spotify.com/v1/me/player/play?device_id=${spotifyDeviceId}`, {
         method: "PUT",
-        headers: {
-          Authorization: `Bearer ${spotifyToken}`,
-          "Content-Type": "application/json"
-        },
+        headers: { Authorization: `Bearer ${spotifyToken}`, "Content-Type": "application/json" },
         body: JSON.stringify({ uris: [trackUri], position_ms: 45000 })
       });
     }
 
-    // --- LOGIQUE DU JEU (FIREBASE + QCM) ---
+    // --- LOGIQUE DU JEU ---
     const views = {
       home: document.getElementById("view-home"),
       hostLobby: document.getElementById("view-host-lobby"),
@@ -715,12 +747,10 @@
       Object.values(views).forEach(v => v.classList.add("hidden"));
       views[name].classList.remove("hidden");
     };
-
     const generateCode = () => {
       const chars = "ABCDEFGHJKLMNPQRSTUVWXYZ23456789";
       return Array.from({ length: 4 }, () => chars[Math.floor(Math.random() * chars.length)]).join("");
     };
-
     function generateQuizChoices(correctTrack, allTracks) {
       const others = allTracks.filter(t => t.title !== correctTrack.title || t.artist !== correctTrack.artist);
       const distractors = [...others].sort(() => Math.random() - 0.5).slice(0, 3);
@@ -730,35 +760,19 @@
       ].sort(() => Math.random() - 0.5);
     }
 
-    let currentRoom = null;
-    let playerId = null;
-    let currentScore = 0;
-    let lastRenderedRound = -1;
-    let gameTracks = [];
-    let roundIndex = 0;
-    let latestPlayers = {};
+    let currentRoom = null, playerId = null, currentScore = 0, currentStreak = 0;
+    let lastRenderedRound = -1, gameTracks = [], roundIndex = 0, latestPlayers = {};
 
     const params = new URLSearchParams(window.location.search);
-    const roomFromUrl = params.get("room");
-    const spotifyCode = params.get("code");
-
-    if (roomFromUrl) {
-      document.getElementById("input-code").value = roomFromUrl.toUpperCase();
+    if (params.get("room")) {
+      document.getElementById("input-code").value = params.get("room").toUpperCase();
       showView("join");
-    } else if (spotifyCode) {
-      exchangeCodeForToken(spotifyCode).then(ok => {
-        if (ok) createHostRoom();
-      });
+    } else if (params.get("code")) {
+      exchangeCodeForToken(params.get("code")).then(ok => { if (ok) createHostRoom(); });
     }
 
     document.getElementById("btn-spotify-login").onclick = redirectToSpotifyLogin;
-    document.getElementById("btn-load-playlist").onclick = () => {
-      loadSpotifyPlaylist(document.getElementById("input-playlist-url").value.trim());
-    };
-    document.getElementById("btn-load-liked").onclick = loadLikedTracks;
-    document.getElementById("btn-pause-audio").onclick = () => {
-      if (spotifyPlayer) spotifyPlayer.togglePlay();
-    };
+    document.getElementById("btn-pause-audio").onclick = () => { if (spotifyPlayer) spotifyPlayer.togglePlay(); };
     document.getElementById("btn-go-join").onclick = () => showView("join");
     document.getElementById("btn-back-home").onclick = () => showView("home");
     document.getElementById("btn-restart").onclick = () => window.location.href = REDIRECT_URI;
@@ -766,15 +780,10 @@
 
     async function createHostRoom() {
       currentRoom = generateCode();
-      await set(ref(db, `rooms/${currentRoom}`), {
-        state: "waiting",
-        createdAt: Date.now(),
-        players: {}
-      });
+      await set(ref(db, `rooms/${currentRoom}`), { state: "waiting", createdAt: Date.now(), players: {} });
       document.getElementById("host-room-code").textContent = currentRoom;
-      const joinUrl = `${REDIRECT_URI}?room=${currentRoom}`;
       document.getElementById("qrcode").innerHTML = "";
-      new QRCode(document.getElementById("qrcode"), { text: joinUrl, width: 170, height: 170 });
+      new QRCode(document.getElementById("qrcode"), { text: `${REDIRECT_URI}?room=${currentRoom}`, width: 160, height: 160 });
       if (spotifyToken) markSpotifyConnected();
       showView("hostLobby");
 
@@ -782,18 +791,34 @@
         latestPlayers = snapshot.val() || {};
         const entries = Object.values(latestPlayers);
         document.getElementById("player-count").textContent = entries.length;
-        const listEl = document.getElementById("host-players");
-        listEl.innerHTML = "";
+
+        const lobbyList = document.getElementById("host-players");
+        const gameList = document.getElementById("host-game-players");
+        lobbyList.innerHTML = "";
+        gameList.innerHTML = "";
+
+        let answeredCount = 0;
         entries.forEach(p => {
-          const li = document.createElement("li");
-          li.className = "player-badge";
-          li.textContent = p.name;
-          listEl.appendChild(li);
+          const liLobby = document.createElement("li");
+          liLobby.className = "player-badge";
+          liLobby.textContent = p.name;
+          lobbyList.appendChild(liLobby);
+
+          const hasAnswered = p.lastRoundAnswered === roundIndex + 1;
+          if (hasAnswered) answeredCount++;
+          const liGame = document.createElement("li");
+          liGame.className = `player-badge ${hasAnswered ? "answered" : ""}`;
+          liGame.textContent = `${hasAnswered ? "✅ " : ""}${p.name}`;
+          gameList.appendChild(liGame);
         });
+
         renderScoreboard("host-scoreboard", entries);
-        const answeredCount = entries.filter(p => p.lastRoundAnswered === roundIndex + 1).length;
-        document.getElementById("host-answer-progress").textContent =
-          `${answeredCount} / ${entries.length} joueur(s) ont répondu`;
+        document.getElementById("host-answer-progress").textContent = `${answeredCount} / ${entries.length} joueur(s) ont répondu`;
+
+        // Révélation automatique si tout le monde a répondu !
+        if (entries.length > 0 && answeredCount === entries.length && !roundRevealed && !views.hostGame.classList.contains("hidden")) {
+          triggerRevealAndAutoNext();
+        }
       });
     }
 
@@ -802,13 +827,25 @@
       el.innerHTML = "";
       [...playersArray].sort((a, b) => (b.score || 0) - (a.score || 0)).forEach((p, idx) => {
         const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : idx === 2 ? "🥉" : `${idx + 1}.`;
+        const streakTxt = (p.streak || 0) >= 2 ? ` 🔥${p.streak}` : "";
         const li = document.createElement("li");
-        li.innerHTML = `<span>${medal} ${p.name}</span><span style="color:var(--accent)">${p.score || 0} pts</span>`;
+        li.innerHTML = `<span>${medal} ${p.name}${streakTxt}</span><span style="color:var(--accent)">${p.score || 0} pts</span>`;
         el.appendChild(li);
       });
     }
 
+    function triggerRevealAndAutoNext() {
+      if (roundRevealed) return;
+      roundRevealed = true;
+      clearInterval(countdownInterval);
+      document.getElementById("btn-reveal").click();
+      autoNextTimer = setTimeout(() => {
+        document.getElementById("btn-next-round").click();
+      }, 4000);
+    }
+
     async function launchRound() {
+      roundRevealed = false;
       const track = gameTracks[roundIndex];
       const choices = generateQuizChoices(track, playlistTracks);
       const correctIndex = choices.findIndex(c => c.isCorrect);
@@ -820,11 +857,15 @@
       document.getElementById("btn-next-round").classList.add("hidden");
       document.getElementById("host-correct-label").textContent = choices[correctIndex].label;
 
+      const coverEl = document.getElementById("host-cover-img");
+      if (track.cover) { coverEl.src = track.cover; coverEl.classList.remove("hidden"); }
+      else { coverEl.classList.add("hidden"); }
+
       if (track.uri) playSpotifySnippet(track.uri);
 
       clearInterval(countdownInterval);
       clearTimeout(autoNextTimer);
-      let timeLeft = 20;
+      let timeLeft = roundDuration;
       const timerEl = document.getElementById("host-timer");
       const timerBar = document.getElementById("host-timer-bar");
       timerEl.textContent = `⏱️ ${timeLeft}s`;
@@ -833,37 +874,51 @@
       countdownInterval = setInterval(() => {
         timeLeft--;
         timerEl.textContent = `⏱️ ${timeLeft}s`;
-        timerBar.style.width = `${(timeLeft / 20) * 100}%`;
-        if (timeLeft <= 0) {
-          clearInterval(countdownInterval);
-          document.getElementById("btn-reveal").click();
-          autoNextTimer = setTimeout(() => {
-            document.getElementById("btn-next-round").click();
-          }, 4000);
-        }
+        timerBar.style.width = `${(timeLeft / roundDuration) * 100}%`;
+        if (timeLeft > 0 && timeLeft <= 5) sfx.tick();
+        if (timeLeft <= 0) triggerRevealAndAutoNext();
       }, 1000);
 
       await update(ref(db, `rooms/${currentRoom}`), {
         state: "playing",
         currentRound: {
           roundNumber: roundIndex + 1,
+          duration: roundDuration,
           choices: choices.map(c => c.label),
           correctIndex,
+          cover: track.cover || null,
           startTime: Date.now(),
           revealed: false
         }
       });
     }
 
-    document.getElementById("btn-start-game").onclick = async () => {
-      const maxRounds = Math.min(10, playlistTracks.length);
+    async function startNewGame() {
+      const requestedRounds = parseInt(document.getElementById("select-rounds").value, 10) || 10;
+      roundDuration = parseInt(document.getElementById("select-duration").value, 10) || 20;
+      const maxRounds = Math.min(requestedRounds, playlistTracks.length);
       gameTracks = [...playlistTracks].sort(() => Math.random() - 0.5).slice(0, maxRounds);
       roundIndex = 0;
       showView("hostGame");
       await launchRound();
+    }
+
+    document.getElementById("btn-start-game").onclick = startNewGame;
+
+    document.getElementById("btn-play-again").onclick = async () => {
+      // Réinitialise les scores sans déconnecter les joueurs
+      const updates = {};
+      Object.keys(latestPlayers).forEach(pid => {
+        updates[`rooms/${currentRoom}/players/${pid}/score`] = 0;
+        updates[`rooms/${currentRoom}/players/${pid}/streak`] = 0;
+        updates[`rooms/${currentRoom}/players/${pid}/lastRoundAnswered`] = 0;
+      });
+      await update(ref(db), updates);
+      await startNewGame();
     };
 
     document.getElementById("btn-reveal").onclick = async () => {
+      roundRevealed = true;
       clearInterval(countdownInterval);
       if (spotifyPlayer) spotifyPlayer.pause();
       document.getElementById("host-status-title").textContent = "Réponse révélée !";
@@ -879,6 +934,7 @@
       clearTimeout(autoNextTimer);
       roundIndex++;
       if (roundIndex >= gameTracks.length) {
+        sfx.fanfare();
         await update(ref(db, `rooms/${currentRoom}`), { state: "finished" });
         renderScoreboard("final-scoreboard", Object.values(latestPlayers));
         showView("podium");
@@ -896,11 +952,21 @@
       currentRoom = code;
       const newPlayerRef = push(ref(db, `rooms/${currentRoom}/players`));
       playerId = newPlayerRef.key;
-      await set(newPlayerRef, { name, score: 0, lastRoundAnswered: 0, joinedAt: Date.now() });
+      await set(newPlayerRef, { name, score: 0, streak: 0, lastRoundAnswered: 0, joinedAt: Date.now() });
 
       document.getElementById("player-name-badge").textContent = name;
       document.getElementById("player-room-display").textContent = currentRoom;
       showView("player");
+
+      // Synchronise le score si l'hôte clique sur "Rejouer"
+      onValue(ref(db, `rooms/${currentRoom}/players/${playerId}`), (snap) => {
+        const p = snap.val();
+        if (p && p.score === 0 && p.lastRoundAnswered === 0) {
+          currentScore = 0;
+          currentStreak = 0;
+          document.getElementById("player-score-badge").textContent = "0 pts";
+        }
+      });
 
       onValue(ref(db, `rooms/${currentRoom}`), (snapshot) => {
         const roomData = snapshot.val();
@@ -910,8 +976,9 @@
           document.getElementById("player-finished").classList.add("hidden");
           document.getElementById("player-quiz").classList.remove("hidden");
           const round = roomData.currentRound;
-          if (round.roundNumber !== lastRenderedRound) {
+          if (round.roundNumber !== lastRenderedRound || round.startTime !== window._lastStartTime) {
             lastRenderedRound = round.roundNumber;
+            window._lastStartTime = round.startTime;
             hideResultPopup();
             renderPlayerChoices(round);
           }
@@ -929,15 +996,14 @@
       document.getElementById("player-round-indicator").textContent = `Manche ${round.roundNumber}`;
       const container = document.getElementById("choices-container");
       container.innerHTML = "";
+      const dur = round.duration || 20;
 
-      // Barre de progression joueur (20s)
       clearInterval(playerTimerInterval);
       const pBar = document.getElementById("player-timer-bar");
-      let pLeft = 20;
       pBar.style.width = "100%";
       playerTimerInterval = setInterval(() => {
-        pLeft = Math.max(0, 20 - (Date.now() - round.startTime) / 1000);
-        pBar.style.width = `${(pLeft / 20) * 100}%`;
+        const pLeft = Math.max(0, dur - (Date.now() - round.startTime) / 1000);
+        pBar.style.width = `${(pLeft / dur) * 100}%`;
         if (pLeft <= 0) clearInterval(playerTimerInterval);
       }, 250);
 
@@ -955,7 +1021,20 @@
 
           const isRight = index === round.correctIndex;
           const reactionTime = (Date.now() - round.startTime) / 1000;
-          const earnedPoints = isRight ? Math.max(100, Math.round(1000 - reactionTime * 35)) : 0;
+          let earnedPoints = 0;
+
+          if (isRight) {
+            currentStreak++;
+            const basePts = Math.max(100, Math.round(1000 - reactionTime * (700 / dur)));
+            const bonus = currentStreak >= 2 ? 100 : 0;
+            earnedPoints = basePts + bonus;
+            sfx.correct();
+            if (navigator.vibrate) navigator.vibrate(180);
+          } else {
+            currentStreak = 0;
+            sfx.wrong();
+            if (navigator.vibrate) navigator.vibrate([100, 60, 100]);
+          }
 
           btn.classList.remove("dimmed");
           btn.classList.add(isRight ? "correct" : "wrong");
@@ -968,14 +1047,14 @@
           document.getElementById("player-score-badge").textContent = `${currentScore} pts`;
 
           showResultPopup({
-            isRight,
-            points: earnedPoints,
-            reactionTime,
-            correctLabel: round.choices[round.correctIndex]
+            isRight, points: earnedPoints, reactionTime,
+            correctLabel: round.choices[round.correctIndex],
+            cover: round.cover, streak: currentStreak
           });
 
           await update(ref(db, `rooms/${currentRoom}/players/${playerId}`), {
             score: currentScore,
+            streak: currentStreak,
             lastRoundAnswered: round.roundNumber
           });
         };
