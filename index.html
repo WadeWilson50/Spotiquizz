@@ -1228,6 +1228,13 @@
           const tracks = Array.isArray(pl.tracks) ? pl.tracks : [];
           const isActive = activePlaylistKey === pl.key || (activePlaylistLabel === pl.name && playlistTracks.length === tracks.length);
           const authorTxt = pl.addedBy ? ` • par ${pl.addedBy}` : "";
+          const playCount = pl.playCount || 0;
+          const playedTxt = playCount > 0
+            ? ` • Jouée ${playCount} fois`
+            : ` • Jamais jouée`;
+          const recordTxt = (pl.recordScore || 0) > 0
+            ? `<div class="saved-pl-meta" style="color:#fef08a; font-weight:700;">🏆 Record : ${pl.recordScore} pts (${pl.recordHolder || "?"})</div>`
+            : "";
           const isEditing = editingPlaylistKey === pl.key;
 
           const row = document.createElement("div");
@@ -1285,7 +1292,8 @@
             row.innerHTML = `
               <div>
                 <div class="saved-pl-title">${isActive ? "🎧 " : ""}${pl.name}</div>
-                <div class="saved-pl-meta">${tracks.length} titres${authorTxt}</div>
+                <div class="saved-pl-meta">${tracks.length} titres${authorTxt}${playedTxt}</div>
+                ${recordTxt}
               </div>
               <div style="display:flex; gap:0.3rem; flex-wrap:wrap; justify-content:flex-end;">
                 <button type="button" class="small-btn" data-use="${pl.key}">${isActive ? "Active" : "Choisir"}</button>
@@ -1355,11 +1363,11 @@
       };
 
       if (existing) {
-        await set(ref(db, `sharedPlaylists/${existing.key}`), payload);
+        await set(ref(db, `sharedPlaylists/${existing.key}`), { ...existing, ...payload });
         selectPlaylistForGame(customName, pendingLoadedTracks, existing.key);
       } else {
         const newRef = push(ref(db, "sharedPlaylists"));
-        await set(newRef, payload);
+        await set(newRef, { ...payload, playCount: 0, recordScore: 0, recordHolder: null });
         selectPlaylistForGame(customName, pendingLoadedTracks, newRef.key);
       }
       populateThemeSelector(theme);
@@ -2168,6 +2176,34 @@
       await update(ref(db, `rooms/${currentRoom}/currentRound`), { revealed: true });
     };
 
+    async function updatePlaylistStats(playersObj) {
+      if (!activePlaylistKey) return;
+      const players = Object.values(playersObj || {});
+      if (!players.length) return;
+
+      const winner = [...players].sort((a, b) => (b.score || 0) - (a.score || 0))[0];
+      const winnerScore = winner?.score || 0;
+      const winnerName = winner?.name || "Inconnu";
+
+      const plRef = ref(db, `sharedPlaylists/${activePlaylistKey}`);
+      const snap = await get(plRef);
+      if (!snap.exists()) return;
+
+      const current = snap.val();
+      const updates = {
+        playCount: (current.playCount || 0) + 1,
+        lastPlayedAt: Date.now()
+      };
+
+      if (winnerScore > (current.recordScore || 0)) {
+        updates.recordScore = winnerScore;
+        updates.recordHolder = winnerName;
+        updates.recordDate = Date.now();
+      }
+
+      await update(plRef, updates);
+    }
+
     document.getElementById("btn-next-round").onclick = async () => {
       clearTimeout(autoNextTimer);
       clearInterval(countdownInterval);
@@ -2175,6 +2211,7 @@
       if (roundIndex >= gameTracks.length) {
         sfx.fanfare();
         await update(ref(db, `rooms/${currentRoom}`), { state: "finished" });
+        await updatePlaylistStats(latestPlayers);
         document.getElementById("host-summary").innerHTML = buildSummaryHTML(latestPlayers);
         renderScoreboard("final-scoreboard", Object.values(latestPlayers));
         showView("podium");
