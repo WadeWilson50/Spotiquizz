@@ -585,9 +585,17 @@
         <div id="saved-playlists-list"></div>
       </div>
 
-      <!-- Import, vérification, thème et nommage d'une playlist -->
+      <!-- Import, sélection existante, vérification, thème et nommage d'une playlist -->
       <div id="spotify-playlist-section" class="hidden" style="margin-top:0.85rem; border-top:1px solid rgba(148,163,184,0.15); padding-top:0.75rem;">
         <div style="font-size:0.85rem; font-weight:800; margin-bottom:0.35rem;">➕ Importer et vérifier une nouvelle playlist</div>
+
+        <label for="select-existing-playlist" style="font-size:0.78rem; color:var(--muted); font-weight:700; display:block; margin-top:0.25rem;">
+          📂 Ou choisir une playlist existante
+        </label>
+        <select id="select-existing-playlist" style="margin-bottom:0.55rem;">
+          <option value="">-- Sélectionner une playlist (compte Spotify ou famille) --</option>
+        </select>
+
         <input type="text" id="input-playlist-url" placeholder="Colle le lien d'une playlist Spotify..." />
         <input type="text" id="input-playlist-name" placeholder="Nom de la playlist (ex: Génériques TV, Rap 90...)" maxlength="40" />
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
@@ -1202,6 +1210,7 @@
         }
       }
       renderSharedPlaylists();
+      populatePlaylistDropdown();
     });
 
     document.getElementById("btn-save-playlist").onclick = async () => {
@@ -1437,6 +1446,91 @@
       } catch (e) {}
     }
 
+    // --- MENU DÉROULANT PLAYLISTS EXISTANTES ---
+    async function populatePlaylistDropdown() {
+      const select = document.getElementById("select-existing-playlist");
+      if (!select) return;
+
+      const currentVal = select.value;
+      select.innerHTML = `<option value="">-- Sélectionner une playlist (compte Spotify ou famille) --</option>`;
+
+      if (sharedPlaylistsCache.length) {
+        const grpFam = document.createElement("optgroup");
+        grpFam.label = "👨‍👩‍👧‍👦 Bibliothèque familiale";
+        sharedPlaylistsCache.forEach((pl) => {
+          const opt = document.createElement("option");
+          opt.value = `fb:${pl.key}`;
+          opt.textContent = `${pl.name} (${pl.theme || "Famille"} • ${Array.isArray(pl.tracks) ? pl.tracks.length : 0} titres)`;
+          grpFam.appendChild(opt);
+        });
+        select.appendChild(grpFam);
+      }
+
+      if (spotifyToken) {
+        try {
+          let url = "https://api.spotify.com/v1/me/playlists?limit=50";
+          const spPlaylists = [];
+          while (url) {
+            const res = await spotifyFetch(url);
+            if (!res.ok) break;
+            const data = await res.json();
+            (data.items || []).forEach((p) => {
+              if (p?.id && p?.name) {
+                spPlaylists.push({
+                  id: p.id,
+                  name: p.name,
+                  total: p.tracks?.total ?? 0,
+                  url: p.external_urls?.spotify || `https://open.spotify.com/playlist/${p.id}`
+                });
+              }
+            });
+            url = data.next || null;
+          }
+
+          if (spPlaylists.length) {
+            const grpSp = document.createElement("optgroup");
+            grpSp.label = "🎧 Mes playlists Spotify";
+            spPlaylists.forEach((p) => {
+              const opt = document.createElement("option");
+              opt.value = `sp:${p.id}`;
+              opt.dataset.url = p.url;
+              opt.dataset.name = p.name;
+              opt.textContent = `${p.name} (${p.total} titres)`;
+              grpSp.appendChild(opt);
+            });
+            select.appendChild(grpSp);
+          }
+        } catch (e) {}
+      }
+
+      if (currentVal) select.value = currentVal;
+    }
+
+    document.getElementById("select-existing-playlist").onchange = async (e) => {
+      const val = e.target.value;
+      if (!val) return;
+
+      if (val.startsWith("fb:")) {
+        const key = val.slice(3);
+        const pl = sharedPlaylistsCache.find((item) => item.key === key);
+        if (pl && Array.isArray(pl.tracks)) {
+          selectPlaylistForGame(pl.name, pl.tracks, pl.key);
+        }
+        return;
+      }
+
+      if (val.startsWith("sp:")) {
+        const id = val.slice(3);
+        const opt = e.target.selectedOptions[0];
+        const plUrl = opt?.dataset?.url || `https://open.spotify.com/playlist/${id}`;
+        const plName = opt?.dataset?.name || `Playlist ${id.slice(0, 6)}`;
+        document.getElementById("input-playlist-url").value = plUrl;
+        document.getElementById("input-playlist-name").value = plName;
+        pendingPlaylistUrl = plUrl;
+        await loadAllPages(`https://api.spotify.com/v1/playlists/${id}/items?limit=100`, false, plName);
+      }
+    };
+
     // --- COMPTE À REBOURS SYNCHRONISÉ ---
     function startCountdownInterval() {
       clearInterval(countdownInterval);
@@ -1568,6 +1662,7 @@
       fetchSpotifyProfileName();
       initSpotifyPlayer();
       fetchSpotifyDevices();
+      populatePlaylistDropdown();
     }
 
     // --- CHARGEMENT PAGINÉ PLAYLIST & TITRES LIKÉS ---
@@ -1781,6 +1876,7 @@
       new QRCode(document.getElementById("qrcode"), { text: `${REDIRECT_URI}?room=${currentRoom}`, width: 160, height: 160 });
 
       renderSharedPlaylists();
+      populatePlaylistDropdown();
       if (spotifyToken) markSpotifyConnected();
       showView("hostLobby");
 
