@@ -600,14 +600,10 @@
         <input type="text" id="input-playlist-name" placeholder="Nom de la playlist (ex: Génériques TV, Rap 90...)" maxlength="40" />
         <div style="display:grid; grid-template-columns:1fr 1fr; gap:0.5rem;">
           <div>
-            <input type="text" id="input-playlist-theme" list="theme-suggestions" placeholder="Thème (ex: Mangas, 90s...)" maxlength="24" style="margin-bottom:0.35rem;" />
-            <datalist id="theme-suggestions">
-              <option value="Famille"></option>
-              <option value="Dessins Animés"></option>
-              <option value="Séries TV"></option>
-              <option value="Rap"></option>
-              <option value="Années 80-90"></option>
-            </datalist>
+            <select id="select-playlist-theme" style="margin-bottom:0.35rem;">
+              <option value="Famille">Famille</option>
+            </select>
+            <input type="text" id="input-playlist-custom-theme" class="hidden" placeholder="Nouveau thème..." maxlength="24" style="margin-bottom:0.35rem;" />
           </div>
           <div>
             <input type="text" id="input-playlist-author" placeholder="Ajoutée par (ex: Cédric, Alice, Léane)" maxlength="20" style="margin-bottom:0.35rem;" />
@@ -989,6 +985,8 @@
       { title: "Take On Me", artist: "a-ha", uri: null, cover: null, durationMs: null }
     ];
 
+    const DEFAULT_THEMES = ["Famille", "Dessins Animés", "Séries TV", "Rap", "Années 80-90"];
+
     const THEME_PALETTE = [
       { hex: "#38bdf8", bg: "rgba(56, 189, 248, 0.12)" },
       { hex: "#f59e0b", bg: "rgba(245, 158, 11, 0.12)" },
@@ -1006,6 +1004,67 @@
         hash = normalized.charCodeAt(i) + ((hash << 5) - hash);
       }
       return THEME_PALETTE[Math.abs(hash) % THEME_PALETTE.length];
+    }
+
+    function getAvailableThemes() {
+      const set = new Set(DEFAULT_THEMES);
+      sharedPlaylistsCache.forEach((pl) => {
+        const th = (pl.theme || "").trim();
+        if (th) set.add(th);
+      });
+      return [...set];
+    }
+
+    function populateThemeSelector(preferredTheme = null) {
+      const sel = document.getElementById("select-playlist-theme");
+      const customInp = document.getElementById("input-playlist-custom-theme");
+      if (!sel) return;
+
+      const prevVal = preferredTheme || sel.value || "Famille";
+      const themes = getAvailableThemes();
+
+      sel.innerHTML = "";
+      themes.forEach((th) => {
+        const opt = document.createElement("option");
+        opt.value = th;
+        opt.textContent = th;
+        sel.appendChild(opt);
+      });
+
+      const addOpt = document.createElement("option");
+      addOpt.value = "__NEW__";
+      addOpt.textContent = "+ Nouveau thème...";
+      sel.appendChild(addOpt);
+
+      if (themes.includes(prevVal)) {
+        sel.value = prevVal;
+        customInp.classList.add("hidden");
+      } else if (prevVal && prevVal !== "__NEW__") {
+        sel.value = "__NEW__";
+        customInp.value = prevVal;
+        customInp.classList.remove("hidden");
+      } else {
+        sel.value = "Famille";
+        customInp.classList.add("hidden");
+      }
+    }
+
+    document.getElementById("select-playlist-theme").onchange = (e) => {
+      const customInp = document.getElementById("input-playlist-custom-theme");
+      if (e.target.value === "__NEW__") {
+        customInp.classList.remove("hidden");
+        customInp.focus();
+      } else {
+        customInp.classList.add("hidden");
+      }
+    };
+
+    function getSelectedPlaylistTheme() {
+      const selVal = document.getElementById("select-playlist-theme").value;
+      if (selVal === "__NEW__") {
+        return document.getElementById("input-playlist-custom-theme").value.trim() || "Famille";
+      }
+      return selVal || "Famille";
     }
 
     let playlistTracks = [...DEFAULT_TRACKS];
@@ -1134,6 +1193,11 @@
           if (isActive) row.style.borderColor = col.hex;
 
           if (isEditing) {
+            const allThemes = getAvailableThemes();
+            const themeOptionsHtml = allThemes.map(t =>
+              `<option value="${t.replace(/"/g, "&quot;")}" ${t === themeName ? "selected" : ""}>${t}</option>`
+            ).join("");
+
             row.style.flexDirection = "column";
             row.style.alignItems = "stretch";
             row.innerHTML = `
@@ -1141,16 +1205,32 @@
                 <label style="font-size:0.75rem; color:var(--muted); font-weight:700;">Nom de la playlist</label>
                 <input type="text" id="edit-name-${pl.key}" value="${pl.name.replace(/"/g, "&quot;")}" maxlength="40" style="margin-bottom:0.4rem;" />
                 <label style="font-size:0.75rem; color:var(--muted); font-weight:700;">Thème (bloc couleur)</label>
-                <input type="text" id="edit-theme-${pl.key}" list="theme-suggestions" value="${themeName.replace(/"/g, "&quot;")}" maxlength="24" style="margin-bottom:0.45rem;" />
+                <select id="edit-theme-select-${pl.key}" style="margin-bottom:0.35rem;">
+                  ${themeOptionsHtml}
+                  <option value="__NEW__">+ Nouveau thème...</option>
+                </select>
+                <input type="text" id="edit-theme-custom-${pl.key}" class="hidden" placeholder="Nouveau thème..." maxlength="24" style="margin-bottom:0.45rem;" />
                 <div style="display:flex; gap:0.4rem;">
                   <button type="button" class="small-btn" id="save-edit-${pl.key}">💾 Enregistrer</button>
                   <button type="button" class="small-btn secondary" id="cancel-edit-${pl.key}">Annuler</button>
                 </div>
               </div>
             `;
+            const editSel = row.querySelector(`#edit-theme-select-${pl.key}`);
+            const editCust = row.querySelector(`#edit-theme-custom-${pl.key}`);
+            editSel.onchange = () => {
+              if (editSel.value === "__NEW__") {
+                editCust.classList.remove("hidden");
+                editCust.focus();
+              } else {
+                editCust.classList.add("hidden");
+              }
+            };
             row.querySelector(`#save-edit-${pl.key}`).onclick = async () => {
               const newName = document.getElementById(`edit-name-${pl.key}`).value.trim() || pl.name;
-              const newTheme = document.getElementById(`edit-theme-${pl.key}`).value.trim() || "Famille";
+              const newTheme = editSel.value === "__NEW__"
+                ? (editCust.value.trim() || "Famille")
+                : (editSel.value || "Famille");
               await update(ref(db, `sharedPlaylists/${pl.key}`), { name: newName, theme: newTheme });
               if (activePlaylistKey === pl.key) activePlaylistLabel = newName;
               editingPlaylistKey = null;
@@ -1209,6 +1289,7 @@
           activePlaylistKey = first.key;
         }
       }
+      populateThemeSelector();
       renderSharedPlaylists();
       populatePlaylistDropdown();
     });
@@ -1218,7 +1299,7 @@
         return alert("Charge d'abord une playlist valide d'au moins 4 titres.");
       }
       const customName = document.getElementById("input-playlist-name").value.trim() || `Playlist (${pendingLoadedTracks.length} titres)`;
-      const theme = document.getElementById("input-playlist-theme").value.trim() || "Famille";
+      const theme = getSelectedPlaylistTheme();
       const addedBy = document.getElementById("input-playlist-author").value.trim() || spotifyProfileName || "Famille";
 
       const existing = sharedPlaylistsCache.find(item => item.name.toLowerCase() === customName.toLowerCase());
@@ -1239,6 +1320,7 @@
         await set(newRef, payload);
         selectPlaylistForGame(customName, pendingLoadedTracks, newRef.key);
       }
+      populateThemeSelector(theme);
     };
 
     // --- PURGE AUTOMATIQUE DES ANCIENS SALONS ---
@@ -1662,6 +1744,7 @@
       fetchSpotifyProfileName();
       initSpotifyPlayer();
       fetchSpotifyDevices();
+      populateThemeSelector();
       populatePlaylistDropdown();
     }
 
@@ -1708,10 +1791,7 @@
         if (!nameInput.value.trim()) {
           nameInput.value = defaultName;
         }
-        const themeInput = document.getElementById("input-playlist-theme");
-        if (!themeInput.value.trim()) {
-          themeInput.value = "Famille";
-        }
+        populateThemeSelector("Famille");
         activePlaylistLabel = nameInput.value.trim();
 
         infoEl.textContent = `✅ Vérifiée : ${loaded.length} titres prêts ! Nomme-la, choisis un thème et sauvegarde.`;
@@ -1875,6 +1955,7 @@
       document.getElementById("qrcode").innerHTML = "";
       new QRCode(document.getElementById("qrcode"), { text: `${REDIRECT_URI}?room=${currentRoom}`, width: 160, height: 160 });
 
+      populateThemeSelector();
       renderSharedPlaylists();
       populatePlaylistDropdown();
       if (spotifyToken) markSpotifyConnected();
