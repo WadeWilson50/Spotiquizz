@@ -695,7 +695,6 @@
       });
     }
 
-    // Écoute temps réel des playlists de toute la famille
     onValue(ref(db, "sharedPlaylists"), (snap) => {
       const val = snap.val() || {};
       sharedPlaylistsCache = Object.entries(val)
@@ -739,15 +738,21 @@
       }
     };
 
-    // --- NETTOYAGE AUTOMATIQUE DES VIEUX SALONS (> 24H) ---
-    async function cleanupOldRooms() {
+    // --- PURGE AUTOMATIQUE DES ANCIENS SALONS ---
+    async function purgeStaleRooms(keepRoomId = null) {
       try {
         const snap = await get(ref(db, "rooms"));
         if (!snap.exists()) return;
         const now = Date.now();
         const updates = {};
         Object.entries(snap.val()).forEach(([roomId, room]) => {
-          if (room?.createdAt && now - room.createdAt > 86400000) {
+          if (roomId === keepRoomId) return;
+          const created = room?.createdAt;
+          const isFinished = room?.state === "finished";
+          const isExpired24h = typeof created === "number" && (now - created > 86400000);
+          const hasFutureDrift = typeof created === "number" && (created - now > 3600000);
+          const hasNoTimestamp = typeof created !== "number";
+          if (isFinished || isExpired24h || hasFutureDrift || hasNoTimestamp) {
             updates[`rooms/${roomId}`] = null;
           }
         });
@@ -1102,8 +1107,8 @@
     document.getElementById("btn-create").onclick = createHostRoom;
 
     async function createHostRoom() {
-      await cleanupOldRooms();
       currentRoom = generateCode();
+      await purgeStaleRooms(currentRoom);
       await set(ref(db, `rooms/${currentRoom}`), { state: "waiting", createdAt: Date.now(), players: {} });
       document.getElementById("host-room-code").textContent = currentRoom;
       document.getElementById("qrcode").innerHTML = "";
