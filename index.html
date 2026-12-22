@@ -121,6 +121,12 @@
       box-shadow: none;
       border: 1px solid rgba(148, 163, 184, 0.15);
     }
+    button.danger-btn {
+      background: rgba(239, 68, 68, 0.18);
+      color: #fca5a5;
+      border: 1px solid rgba(239, 68, 68, 0.45);
+      box-shadow: none;
+    }
     button.spotify-btn {
       background: linear-gradient(135deg, var(--spotify), #16a34a);
       color: #052e16;
@@ -487,12 +493,12 @@
     .popup-title { font-size: 1.5rem; font-weight: 900; margin: 0 0 0.25rem; }
     .popup-points { font-size: 1.2rem; font-weight: 800; color: #fef08a; margin: 0.25rem 0; }
     .streak-badge {
-      display: inline-block; background: rgba(245, 158, 11, 0.25);
+      display: inline-block; background: rgba(245, 158, 11, 0.28);
       border: 1px solid #fbbf24; color: #fef08a;
-      padding: 0.35rem 0.85rem; border-radius: 14px; font-size: 0.9rem; font-weight: 800; margin: 0.45rem 0;
+      padding: 0.4rem 0.9rem; border-radius: 14px; font-size: 0.92rem; font-weight: 800; margin: 0.5rem 0;
     }
     .streak-badge.bad {
-      background: rgba(0, 0, 0, 0.35);
+      background: rgba(0, 0, 0, 0.38);
       border-color: #fca5a5;
       color: #fee2e2;
     }
@@ -704,9 +710,12 @@
 
   <!-- 5. JOUEUR : ATTENTE & JEU QCM -->
   <div id="view-player" class="card hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; margin-bottom:0.5rem;">
       <div id="player-identity-badge" style="display:flex; align-items:center; gap:0.5rem; font-weight:800; font-size:1.05rem;"></div>
-      <span class="round-pill" style="margin:0;" id="player-score-badge">0 pts</span>
+      <div style="display:flex; align-items:center; gap:0.4rem;">
+        <span class="round-pill" style="margin:0;" id="player-score-badge">0 pts</span>
+        <button type="button" id="btn-abandon-game" class="small-btn danger-btn">🏳️ Abandonner</button>
+      </div>
     </div>
 
     <div id="player-waiting">
@@ -726,6 +735,7 @@
       <h2>🏆 Partie terminée !</h2>
       <h3 id="player-final-score" style="color: var(--accent); font-size:1.5rem; margin-bottom:0.5rem;"></h3>
       <div id="player-summary" class="summary-box"></div>
+      <button type="button" id="btn-player-home" class="secondary">Retour à l'accueil</button>
     </div>
   </div>
 
@@ -1271,10 +1281,13 @@
       if (isRight && GOOD_STREAK_MSGS[goodStreak]) {
         streakEl.textContent = `🔥 ${goodStreak} d'affilée : ${GOOD_STREAK_MSGS[goodStreak]}`;
       } else if (isRight && goodStreak >= 2) {
-        streakEl.textContent = `🔥 Série de ${goodStreak} ! (+100 pts bonus)`;
+        streakEl.textContent = `🔥 Série de ${goodStreak} bonnes réponses d'affilée ! (+100 pts bonus)`;
       } else if (!isRight && BAD_STREAK_MSGS[badStreak]) {
         streakEl.classList.add("bad");
         streakEl.textContent = `👂 ${badStreak} d'affilée : ${BAD_STREAK_MSGS[badStreak]}`;
+      } else if (!isRight && badStreak >= 2) {
+        streakEl.classList.add("bad");
+        streakEl.textContent = `😬 Série de ${badStreak} mauvaises réponses d'affilée...`;
       } else {
         streakEl.classList.add("hidden");
       }
@@ -1916,6 +1929,39 @@
       }
     };
 
+    // --- JOUEUR : ABANDON & RETOUR ---
+    async function leavePlayerGame() {
+      clearInterval(playerTimerInterval);
+      hideResultPopup();
+      const roomToLeave = currentRoom;
+      const pidToLeave = playerId;
+      currentRoom = null;
+      playerId = null;
+      currentScore = 0;
+      goodStreak = 0;
+      badStreak = 0;
+      correctCount = 0;
+      wrongCount = 0;
+      totalReactionTime = 0;
+      lastRenderedRound = -1;
+      document.getElementById("player-score-badge").textContent = "0 pts";
+      document.getElementById("player-quiz").classList.add("hidden");
+      document.getElementById("player-finished").classList.add("hidden");
+      document.getElementById("player-waiting").classList.remove("hidden");
+
+      if (roomToLeave && pidToLeave) {
+        await remove(ref(db, `rooms/${roomToLeave}/players/${pidToLeave}`)).catch(() => {});
+      }
+      showView("home");
+    }
+
+    document.getElementById("btn-abandon-game").onclick = async () => {
+      if (confirm("Veux-tu vraiment abandonner la partie en cours ?")) {
+        await leavePlayerGame();
+      }
+    };
+    document.getElementById("btn-player-home").onclick = leavePlayerGame;
+
     // --- JOUEUR ---
     document.getElementById("btn-join").onclick = async () => {
       const code = document.getElementById("input-code").value.trim().toUpperCase();
@@ -1974,6 +2020,7 @@
       });
 
       onValue(ref(db, `rooms/${currentRoom}`), (snapshot) => {
+        if (!currentRoom || !playerId) return;
         const roomData = snapshot.val();
         if (!roomData) return;
         if (roomData.state === "playing" && roomData.currentRound) {
@@ -2063,15 +2110,17 @@
             cover: round.cover, goodStreak, badStreak
           });
 
-          await update(ref(db, `rooms/${currentRoom}/players/${playerId}`), {
-            score: currentScore,
-            streak: goodStreak,
-            badStreak,
-            correctCount,
-            wrongCount,
-            totalReactionTime,
-            lastRoundAnswered: round.roundNumber
-          });
+          if (currentRoom && playerId) {
+            await update(ref(db, `rooms/${currentRoom}/players/${playerId}`), {
+              score: currentScore,
+              streak: goodStreak,
+              badStreak,
+              correctCount,
+              wrongCount,
+              totalReactionTime,
+              lastRoundAnswered: round.roundNumber
+            });
+          }
         };
         container.appendChild(btn);
       });
