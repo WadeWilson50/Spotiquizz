@@ -202,6 +202,7 @@
     <span class="round-pill" id="host-round-indicator">Manche 1 / 10</span>
     <h2 id="host-status-title">🎵 Écoutez l'extrait...</h2>
     <p class="status" id="host-answer-progress">0 / 0 joueur(s) ont répondu</p>
+    <p id="host-timer" style="font-size:1.5rem; font-weight:800; color:var(--accent); margin:0.5rem 0;">⏱️ 20s</p>
 
     <div style="display:flex; gap:0.5rem; margin:0.75rem 0;">
       <button id="btn-pause-audio" class="secondary" style="margin:0;">⏸️ Pause / Reprendre</button>
@@ -298,6 +299,8 @@
     let spotifyPlayer = null;
     let spotifyDeviceId = null;
     let snippetTimer = null;
+    let countdownInterval = null;
+    let autoNextTimer = null;
 
     // --- AUTHENTIFICATION SPOTIFY PKCE ---
     function generateRandomString(length) {
@@ -487,7 +490,7 @@
       }
     }
 
-    // Lecture d'un extrait de 25 secondes sur le lecteur Spotify intégré
+    // Lecture d'un extrait sur le lecteur Spotify intégré
     async function playSpotifySnippet(trackUri) {
       if (!trackUri || !spotifyDeviceId || !spotifyToken) return;
       clearTimeout(snippetTimer);
@@ -502,10 +505,6 @@
           position_ms: 45000 // Démarre directement vers 0:45 (souvent le refrain !)
         })
       });
-      // Coupure automatique après 25 secondes
-      snippetTimer = setTimeout(() => {
-        if (spotifyPlayer) spotifyPlayer.pause();
-      }, 25000);
     }
 
     // --- LOGIQUE DU JEU (FIREBASE + QCM) ---
@@ -632,6 +631,24 @@
 
       if (track.uri) playSpotifySnippet(track.uri);
 
+      clearInterval(countdownInterval);
+      clearTimeout(autoNextTimer);
+      let timeLeft = 20;
+      const timerEl = document.getElementById("host-timer");
+      if (timerEl) timerEl.textContent = `⏱️ ${timeLeft}s`;
+
+      countdownInterval = setInterval(() => {
+        timeLeft--;
+        if (timerEl) timerEl.textContent = `⏱️ ${timeLeft}s`;
+        if (timeLeft <= 0) {
+          clearInterval(countdownInterval);
+          document.getElementById("btn-reveal").click();
+          autoNextTimer = setTimeout(() => {
+            document.getElementById("btn-next-round").click();
+          }, 4000); // Laisse 4s pour voir la réponse avant la manche suivante
+        }
+      }, 1000);
+
       await update(ref(db, `rooms/${currentRoom}`), {
         state: "playing",
         currentRound: {
@@ -653,6 +670,7 @@
     };
 
     document.getElementById("btn-reveal").onclick = async () => {
+      clearInterval(countdownInterval);
       clearTimeout(snippetTimer);
       if (spotifyPlayer) spotifyPlayer.pause();
       document.getElementById("host-status-title").textContent = "Réponse révélée !";
@@ -666,6 +684,7 @@
     };
 
     document.getElementById("btn-next-round").onclick = async () => {
+      clearTimeout(autoNextTimer);
       roundIndex++;
       if (roundIndex >= gameTracks.length) {
         await update(ref(db, `rooms/${currentRoom}`), { state: "finished" });
