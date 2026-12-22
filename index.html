@@ -666,6 +666,18 @@
       </div>
     </div>
 
+    <!-- Sortie Audio Spotify Connect (Mode Solo) -->
+    <div class="spotify-box" style="padding: 0.75rem 1rem; margin: 0.75rem 0; background: rgba(29, 185, 84, 0.1); border-color: rgba(29, 185, 84, 0.35);">
+      <div style="display:flex; justify-content:space-between; align-items:center; margin-bottom:0.45rem;">
+        <strong style="font-size:0.85rem; color:var(--spotify);">🔊 Sortie Audio (Spotify Connect)</strong>
+        <button type="button" id="btn-solo-refresh-devices" class="small-btn secondary" style="padding:0.25rem 0.55rem; font-size:0.75rem;">🔄 Actualiser</button>
+      </div>
+      <select id="solo-select-audio-device" style="margin:0 0 0.5rem; font-size:0.88rem; padding:0.55rem;">
+        <option value="">Connecte-toi à Spotify pour voir les appareils</option>
+      </select>
+      <button type="button" id="btn-solo-spotify-login" class="spotify-btn hidden" style="margin-top:0.25rem;">Se connecter à Spotify</button>
+    </div>
+
     <button id="btn-start-solo" class="solo-btn">Lancer la partie Solo 🚀</button>
     <button id="btn-solo-back-home" class="secondary">Retour à l'accueil</button>
   </div>
@@ -1730,41 +1742,49 @@
       });
     }
 
-    onValue(ref(db, "gameHistory"), (snap) => {
-      const listEl = document.getElementById("recent-history-list");
-      if (!listEl) return;
-      const val = snap.val() || {};
-      const games = Object.entries(val)
-        .map(([key, item]) => ({ key, ...item }))
-        .sort((a, b) => (b.playedAt || 0) - (a.playedAt || 0))
-        .slice(0, 5);
+    onValue(
+      ref(db, "gameHistory"),
+      (snap) => {
+        const listEl = document.getElementById("recent-history-list");
+        if (!listEl) return;
+        const val = snap.val() || {};
+        const games = Object.entries(val)
+          .map(([key, item]) => ({ key, ...item }))
+          .sort((a, b) => (b.playedAt || 0) - (a.playedAt || 0))
+          .slice(0, 5);
 
-      if (!games.length) {
-        listEl.innerHTML = `<span class="status" style="margin:0;">Aucune partie enregistrée pour l'instant.</span>`;
-        return;
+        if (!games.length) {
+          listEl.innerHTML = `<span class="status" style="margin:0;">Aucune partie enregistrée pour l'instant.</span>`;
+          return;
+        }
+
+        listEl.innerHTML = games.map((g) => {
+          const ranking = Array.isArray(g.ranking) ? g.ranking : [];
+          const soloTag = g.isSolo ? ` <span style="color:#c084fc; font-size:0.72rem;">• SOLO</span>` : "";
+          const podiumTxt = ranking.slice(0, 3).map((p, idx) => {
+            const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : "🥉";
+            return `${medal} <strong>${p.name}</strong> (${p.score} pts)`;
+          }).join(" • ");
+
+          return `
+            <div class="saved-pl-item" style="flex-direction:column; align-items:flex-start; gap:0.2rem; margin-bottom:0.45rem;">
+              <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
+                <span class="saved-pl-title" style="font-size:0.85rem;">🎧 ${g.playlistName || "Playlist"}${soloTag}</span>
+                <span class="saved-pl-meta" style="font-size:0.72rem;">${formatHistoryDate(g.playedAt)}</span>
+              </div>
+              <div class="saved-pl-meta" style="font-size:0.78rem; color:#e2e8f0; line-height:1.3;">
+                ${podiumTxt || "Aucun score"}
+              </div>
+            </div>
+          `;
+        }).join("");
+      },
+      (err) => {
+        console.error("Erreur lecture gameHistory :", err);
+        const listEl = document.getElementById("recent-history-list");
+        if (listEl) listEl.innerHTML = `<span class="status" style="color:var(--danger); margin:0;">Erreur Firebase : ${err.message}</span>`;
       }
-
-      listEl.innerHTML = games.map((g) => {
-        const ranking = Array.isArray(g.ranking) ? g.ranking : [];
-        const soloTag = g.isSolo ? ` <span style="color:#c084fc; font-size:0.72rem;">• SOLO</span>` : "";
-        const podiumTxt = ranking.slice(0, 3).map((p, idx) => {
-          const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : "🥉";
-          return `${medal} <strong>${p.name}</strong> (${p.score} pts)`;
-        }).join(" • ");
-
-        return `
-          <div class="saved-pl-item" style="flex-direction:column; align-items:flex-start; gap:0.2rem; margin-bottom:0.45rem;">
-            <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
-              <span class="saved-pl-title" style="font-size:0.85rem;">🎧 ${g.playlistName || "Playlist"}${soloTag}</span>
-              <span class="saved-pl-meta" style="font-size:0.72rem;">${formatHistoryDate(g.playedAt)}</span>
-            </div>
-            <div class="saved-pl-meta" style="font-size:0.78rem; color:#e2e8f0; line-height:1.3;">
-              ${podiumTxt || "Aucun score"}
-            </div>
-          </div>
-        `;
-      }).join("");
-    });
+    );
 
     document.getElementById("btn-save-playlist").onclick = async () => {
       if (!pendingLoadedTracks || pendingLoadedTracks.length < 4) {
@@ -2116,44 +2136,60 @@
       }, 1000);
     }
 
-    // --- MINI LECTEUR SPOTIFY CONNECT ---
+    // --- MINI LECTEUR SPOTIFY CONNECT (SYNCHRONISÉ HÔTE & SOLO) ---
     async function fetchSpotifyDevices() {
       if (!spotifyToken) return;
-      const select = document.getElementById("select-audio-device");
+      const selects = [
+        document.getElementById("select-audio-device"),
+        document.getElementById("solo-select-audio-device")
+      ].filter(Boolean);
+
       try {
         const res = await spotifyFetch("https://api.spotify.com/v1/me/player/devices");
         if (!res.ok) {
-          select.innerHTML = `<option value="">Reconnecte Spotify (droits appareils)</option>`;
+          selects.forEach(s => s.innerHTML = `<option value="">Reconnecte Spotify (droits appareils)</option>`);
           return;
         }
         const data = await res.json();
         const devices = data.devices || [];
 
-        select.innerHTML = "";
         if (!devices.length) {
-          select.innerHTML = `<option value="">Aucun appareil actif (attends ou réveille Spotify)</option>`;
+          selects.forEach(s => s.innerHTML = `<option value="">Aucun appareil actif (ouvre Spotify sur ton tél)</option>`);
           return;
         }
 
-        devices.forEach(dev => {
-          const opt = document.createElement("option");
-          opt.value = dev.id;
-          const typeIcon = dev.type === "Speaker" ? "🔊" : dev.type === "Computer" ? "💻" : dev.type === "TV" ? "📺" : "📱";
-          opt.textContent = `${typeIcon} ${dev.name} ${dev.is_active ? "(Actif)" : ""}`;
-          if (dev.id === selectedDeviceId || (!selectedDeviceId && (dev.id === spotifyDeviceId || dev.is_active))) {
-            opt.selected = true;
-            selectedDeviceId = dev.id;
-          }
-          select.appendChild(opt);
+        selects.forEach(select => {
+          select.innerHTML = "";
+          devices.forEach(dev => {
+            const opt = document.createElement("option");
+            opt.value = dev.id;
+            const typeIcon = dev.type === "Speaker" ? "🔊" : dev.type === "Computer" ? "💻" : dev.type === "TV" ? "📺" : "📱";
+            opt.textContent = `${typeIcon} ${dev.name} ${dev.is_active ? "(Actif)" : ""}`;
+            if (dev.id === selectedDeviceId || (!selectedDeviceId && (dev.id === spotifyDeviceId || dev.is_active))) {
+              opt.selected = true;
+              selectedDeviceId = dev.id;
+            }
+            select.appendChild(opt);
+          });
         });
       } catch (e) {
-        select.innerHTML = `<option value="">Erreur de chargement des appareils</option>`;
+        selects.forEach(s => s.innerHTML = `<option value="">Erreur de chargement des appareils</option>`);
       }
     }
 
     document.getElementById("btn-refresh-devices").onclick = fetchSpotifyDevices;
     document.getElementById("select-audio-device").onchange = (e) => {
       selectedDeviceId = e.target.value;
+      const soloSel = document.getElementById("solo-select-audio-device");
+      if (soloSel) soloSel.value = selectedDeviceId;
+    };
+
+    document.getElementById("btn-solo-refresh-devices").onclick = fetchSpotifyDevices;
+    document.getElementById("btn-solo-spotify-login").onclick = redirectToSpotifyLogin;
+    document.getElementById("solo-select-audio-device").onchange = (e) => {
+      selectedDeviceId = e.target.value;
+      const hostSel = document.getElementById("select-audio-device");
+      if (hostSel) hostSel.value = selectedDeviceId;
     };
 
     function updatePlayPauseUI() {
@@ -2256,6 +2292,7 @@
 
     function markSpotifyConnected() {
       document.getElementById("btn-spotify-login").classList.add("hidden");
+      document.getElementById("btn-solo-spotify-login").classList.add("hidden");
       document.getElementById("spotify-playlist-section").classList.remove("hidden");
       document.getElementById("spotify-status").textContent = "Connexion audio...";
       fetchSpotifyProfileName();
@@ -2488,6 +2525,8 @@
       populateSoloPlaylistDropdown();
       renderSavedProfiles();
       updateSoloAvatarPreview();
+      document.getElementById("btn-solo-spotify-login").classList.toggle("hidden", Boolean(spotifyToken));
+      if (spotifyToken) fetchSpotifyDevices();
       showView("soloSetup");
     };
     document.getElementById("btn-solo-back-home").onclick = () => showView("home");
