@@ -240,7 +240,7 @@
       transform: scale(1.06);
     }
 
-    /* Blocs couleurs par thème */
+    /* Blocs & logos par thème */
     .theme-filter-bar {
       display: flex;
       flex-wrap: wrap;
@@ -258,6 +258,9 @@
       background: rgba(30, 41, 59, 0.9);
       color: var(--text);
       box-shadow: none;
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
     }
     .theme-chip.active {
       outline: 2px solid #fff;
@@ -280,13 +283,13 @@
       letter-spacing: 0.04em;
       margin-bottom: 0.45rem;
     }
-    .theme-dot {
-      display: inline-block;
-      width: 11px;
-      height: 11px;
-      border-radius: 4px;
-      margin-right: 0.4rem;
-      vertical-align: middle;
+    .theme-icon {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-size: 1rem;
+      line-height: 1;
+      flex-shrink: 0;
     }
     .saved-pl-item {
       display: flex;
@@ -985,7 +988,44 @@
       { title: "Take On Me", artist: "a-ha", uri: null, cover: null, durationMs: null }
     ];
 
-    const DEFAULT_THEMES = ["Famille", "Dessins Animés", "Séries TV", "Rap", "Années 80-90"];
+    const DEFAULT_THEMES = ["Famille", "Dessins Animés", "Séries TV", "Cinéma", "Rap", "Hits France", "Hits FR/US"];
+
+    const THEME_ICONS = {
+      "famille": "👨‍👩‍👧‍👦",
+      "dessins animés": "🧸",
+      "dessins animes": "🧸",
+      "animés": "⚔️",
+      "animes": "⚔️",
+      "mangas": "⚔️",
+      "séries tv": "📺",
+      "series tv": "📺",
+      "cinéma": "🎬",
+      "cinema": "🎬",
+      "rap": "🎤",
+      "hip-hop": "🎤",
+      "hits france": "🇫🇷",
+      "hits fr/us": "🌍",
+      "années 80-90": "📼",
+      "annees 80-90": "📼",
+      "rock": "🎸",
+      "jeux vidéo": "🕹️",
+      "jeux video": "🕹️"
+    };
+
+    function getThemeIcon(themeName) {
+      const clean = (themeName || "Famille").trim().toLowerCase();
+      if (THEME_ICONS[clean]) return THEME_ICONS[clean];
+      if (clean.includes("ciné") || clean.includes("cine") || clean.includes("film")) return "🎬";
+      if (clean.includes("série") || clean.includes("serie") || clean.includes("tv")) return "📺";
+      if (clean.includes("dessin") || clean.includes("animé") || clean.includes("anime") || clean.includes("manga")) return "🧸";
+      if (clean.includes("rap") || clean.includes("hip")) return "🎤";
+      if (clean.includes("france") || clean.includes("fr")) return "🇫🇷";
+      if (clean.includes("hit") || clean.includes("pop") || clean.includes("us")) return "🌍";
+      if (clean.includes("80") || clean.includes("90") || clean.includes("rétro") || clean.includes("retro")) return "📼";
+      if (clean.includes("rock") || clean.includes("métal") || clean.includes("metal")) return "🎸";
+      if (clean.includes("jeu") || clean.includes("game")) return "🕹️";
+      return "🎵";
+    }
 
     const THEME_PALETTE = [
       { hex: "#38bdf8", bg: "rgba(56, 189, 248, 0.12)" },
@@ -1027,13 +1067,13 @@
       themes.forEach((th) => {
         const opt = document.createElement("option");
         opt.value = th;
-        opt.textContent = th;
+        opt.textContent = `${getThemeIcon(th)} ${th}`;
         sel.appendChild(opt);
       });
 
       const addOpt = document.createElement("option");
       addOpt.value = "__NEW__";
-      addOpt.textContent = "+ Nouveau thème...";
+      addOpt.textContent = "➕ Nouveau thème...";
       sel.appendChild(addOpt);
 
       if (themes.includes(prevVal)) {
@@ -1126,19 +1166,20 @@
       const allBtn = document.createElement("button");
       allBtn.type = "button";
       allBtn.className = `theme-chip ${selectedThemeFilter === "ALL" ? "active" : ""}`;
-      allBtn.textContent = `Tous (${sharedPlaylistsCache.length})`;
+      allBtn.innerHTML = `<span class="theme-icon">🎶</span><span>Tous (${sharedPlaylistsCache.length})</span>`;
       allBtn.onclick = () => { selectedThemeFilter = "ALL"; renderSharedPlaylists(); };
       bar.innerHTML = "";
       bar.appendChild(allBtn);
 
       themes.forEach((th) => {
         const col = getThemeColor(th);
+        const icon = getThemeIcon(th);
         const btn = document.createElement("button");
         btn.type = "button";
         btn.className = `theme-chip ${selectedThemeFilter === th ? "active" : ""}`;
         btn.style.borderColor = col.hex;
         btn.style.background = col.bg;
-        btn.innerHTML = `<span class="theme-dot" style="background:${col.hex}"></span>${th}`;
+        btn.innerHTML = `<span class="theme-icon">${icon}</span><span>${th}</span>`;
         btn.onclick = () => {
           selectedThemeFilter = selectedThemeFilter === th ? "ALL" : th;
           renderSharedPlaylists();
@@ -1169,6 +1210,7 @@
       listEl.innerHTML = "";
       grouped.forEach((items, themeName) => {
         const col = getThemeColor(themeName);
+        const icon = getThemeIcon(themeName);
         const block = document.createElement("div");
         block.className = "theme-group-block";
         block.style.background = col.bg;
@@ -1177,7 +1219,7 @@
 
         block.innerHTML = `
           <div class="theme-group-header" style="color:${col.hex}">
-            <span><span class="theme-dot" style="background:${col.hex}"></span>${themeName}</span>
+            <span style="display:inline-flex; align-items:center; gap:0.4rem;"><span class="theme-icon">${icon}</span><span>${themeName}</span></span>
             <span style="opacity:0.85;">${items.length}</span>
           </div>
         `;
@@ -1195,7 +1237,7 @@
           if (isEditing) {
             const allThemes = getAvailableThemes();
             const themeOptionsHtml = allThemes.map(t =>
-              `<option value="${t.replace(/"/g, "&quot;")}" ${t === themeName ? "selected" : ""}>${t}</option>`
+              `<option value="${t.replace(/"/g, "&quot;")}" ${t === themeName ? "selected" : ""}>${getThemeIcon(t)} ${t}</option>`
             ).join("");
 
             row.style.flexDirection = "column";
@@ -1204,10 +1246,10 @@
               <div class="edit-pl-box" style="margin-top:0; border-color:${col.hex};">
                 <label style="font-size:0.75rem; color:var(--muted); font-weight:700;">Nom de la playlist</label>
                 <input type="text" id="edit-name-${pl.key}" value="${pl.name.replace(/"/g, "&quot;")}" maxlength="40" style="margin-bottom:0.4rem;" />
-                <label style="font-size:0.75rem; color:var(--muted); font-weight:700;">Thème (bloc couleur)</label>
+                <label style="font-size:0.75rem; color:var(--muted); font-weight:700;">Thème (logo & bloc couleur)</label>
                 <select id="edit-theme-select-${pl.key}" style="margin-bottom:0.35rem;">
                   ${themeOptionsHtml}
-                  <option value="__NEW__">+ Nouveau thème...</option>
+                  <option value="__NEW__">➕ Nouveau thème...</option>
                 </select>
                 <input type="text" id="edit-theme-custom-${pl.key}" class="hidden" placeholder="Nouveau thème..." maxlength="24" style="margin-bottom:0.45rem;" />
                 <div style="display:flex; gap:0.4rem;">
@@ -1542,7 +1584,8 @@
         sharedPlaylistsCache.forEach((pl) => {
           const opt = document.createElement("option");
           opt.value = `fb:${pl.key}`;
-          opt.textContent = `${pl.name} (${pl.theme || "Famille"} • ${Array.isArray(pl.tracks) ? pl.tracks.length : 0} titres)`;
+          const th = pl.theme || "Famille";
+          opt.textContent = `${getThemeIcon(th)} ${pl.name} (${th} • ${Array.isArray(pl.tracks) ? pl.tracks.length : 0} titres)`;
           grpFam.appendChild(opt);
         });
         select.appendChild(grpFam);
@@ -1577,7 +1620,7 @@
               opt.value = `sp:${p.id}`;
               opt.dataset.url = p.url;
               opt.dataset.name = p.name;
-              opt.textContent = `${p.name} (${p.total} titres)`;
+              opt.textContent = `🎵 ${p.name} (${p.total} titres)`;
               grpSp.appendChild(opt);
             });
             select.appendChild(grpSp);
