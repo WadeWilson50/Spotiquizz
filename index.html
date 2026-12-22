@@ -1457,6 +1457,8 @@
     let spotifyPlayer = null;
     let spotifyDeviceId = null;
     let selectedDeviceId = null;
+    let currentTrackPlaying = null;
+    let currentTrackPositionMs = 0;
     let isAudioPaused = false;
     let timeLeft = 20;
     let countdownInterval = null;
@@ -2162,20 +2164,52 @@
       if (gameBtn) gameBtn.textContent = txt;
     }
 
+    // Reprise sécurisée : force le bon URI si Spotify est encore bloqué sur l'ancien morceau
+    async function resumeCurrentTrackSafely(targetDevice) {
+      if (!targetDevice || !spotifyToken) return;
+      if (currentTrackPlaying?.uri) {
+        try {
+          const res = await spotifyFetch("https://api.spotify.com/v1/me/player");
+          if (res.ok && res.status !== 204) {
+            const state = await res.json();
+            if (state?.item?.uri === currentTrackPlaying.uri) {
+              await spotifyFetch(`https://api.spotify.com/v1/me/player/play?device_id=${targetDevice}`, {
+                method: "PUT"
+              });
+              return;
+            }
+          }
+        } catch (e) {}
+        await spotifyFetch(`https://api.spotify.com/v1/me/player/play?device_id=${targetDevice}`, {
+          method: "PUT",
+          headers: { "Content-Type": "application/json" },
+          body: JSON.stringify({ uris: [currentTrackPlaying.uri], position_ms: currentTrackPositionMs || 0 })
+        });
+      } else {
+        await spotifyFetch(`https://api.spotify.com/v1/me/player/play?device_id=${targetDevice}`, {
+          method: "PUT"
+        });
+      }
+    }
+
     async function toggleSpotifyPlayback() {
       const targetDevice = selectedDeviceId || spotifyDeviceId;
       if (!targetDevice || !spotifyToken) return;
       const nextPaused = !isAudioPaused;
-      const endpoint = nextPaused ? "pause" : "play";
-      const res = await spotifyFetch(`https://api.spotify.com/v1/me/player/${endpoint}?device_id=${targetDevice}`, {
-        method: "PUT"
-      });
-      if (res.ok || res.status === 204) {
-        isAudioPaused = nextPaused;
-        updatePlayPauseUI();
-        if (isAudioPaused) {
+      if (nextPaused) {
+        const res = await spotifyFetch(`https://api.spotify.com/v1/me/player/pause?device_id=${targetDevice}`, {
+          method: "PUT"
+        });
+        if (res.ok || res.status === 204) {
+          isAudioPaused = true;
+          updatePlayPauseUI();
           clearInterval(countdownInterval);
-        } else if (!roundRevealed && timeLeft > 0) {
+        }
+      } else {
+        await resumeCurrentTrackSafely(targetDevice);
+        isAudioPaused = false;
+        updatePlayPauseUI();
+        if (!roundRevealed && timeLeft > 0) {
           startCountdownInterval();
         }
       }
@@ -2337,6 +2371,9 @@
       const isCastOrRemote = targetDevice !== spotifyDeviceId;
       const positionMs = getSnippetStartMs(track, roundDuration, startMode);
 
+      currentTrackPlaying = track;
+      currentTrackPositionMs = positionMs;
+
       if (isCastOrRemote) {
         await spotifyFetch(`https://api.spotify.com/v1/me/player/pause?device_id=${targetDevice}`, {
           method: "PUT"
@@ -2353,28 +2390,28 @@
       isAudioPaused = false;
       updatePlayPauseUI();
 
-      if (isCastOrRemote) {
-        setTimeout(async () => {
-          if (isAudioPaused || roundRevealed) return;
-          try {
-            const res = await spotifyFetch("https://api.spotify.com/v1/me/player");
-            if (!res.ok || res.status === 204) return;
-            const state = await res.json();
-            const wrongTrack = state?.item?.uri !== track.uri;
-            const stuck = !state?.is_playing || (state?.progress_ms || 0) <= 50;
+      // Vérification de secours en local ET à distance si le stream plante ou reste sur l'ancien titre
+      setTimeout(async () => {
+        if (isAudioPaused || soloPaused || roundRevealed || soloAnswered) return;
+        if (currentTrackPlaying?.uri !== track.uri) return;
+        try {
+          const res = await spotifyFetch("https://api.spotify.com/v1/me/player");
+          if (!res.ok || res.status === 204) return;
+          const state = await res.json();
+          const wrongTrack = state?.item?.uri !== track.uri;
+          const stuck = !state?.is_playing || (state?.progress_ms || 0) <= 50;
 
-            if (wrongTrack || stuck) {
-              await spotifyFetch(`https://api.spotify.com/v1/me/player/pause?device_id=${targetDevice}`, { method: "PUT" }).catch(() => {});
-              await new Promise(r => setTimeout(r, 250));
-              await spotifyFetch(`https://api.spotify.com/v1/me/player/play?device_id=${targetDevice}`, {
-                method: "PUT",
-                headers: { "Content-Type": "application/json" },
-                body: JSON.stringify({ uris: [track.uri], position_ms: positionMs })
-              });
-            }
-          } catch (e) {}
-        }, 1200);
-      }
+          if (wrongTrack || stuck) {
+            await spotifyFetch(`https://api.spotify.com/v1/me/player/pause?device_id=${targetDevice}`, { method: "PUT" }).catch(() => {});
+            await new Promise(r => setTimeout(r, 250));
+            await spotifyFetch(`https://api.spotify.com/v1/me/player/play?device_id=${targetDevice}`, {
+              method: "PUT",
+              headers: { "Content-Type": "application/json" },
+              body: JSON.stringify({ uris: [track.uri], position_ms: positionMs })
+            });
+          }
+        } catch (e) {}
+      }, 1200);
     }
 
     // --- LOGIQUE DU JEU ---
@@ -2521,10 +2558,8 @@
         </div>
       `;
 
-      // Afficher immédiatement l'écran de fin sans être bloqué par Firebase
       showView("soloEnd");
 
-      // Sauvegarder les stats en arrière-plan
       updatePlaylistStats(
         [{ name: soloPlayerName, score: soloScore }],
         { isSolo: true, roundsCount: soloTracks.length }
@@ -2551,7 +2586,6 @@
       nextBtn.classList.remove("hidden");
       nextBtn.textContent = soloIndex + 1 >= soloTracks.length ? "Voir mon score final 🏆" : "Manche suivante ➡️";
 
-      // Enchaînement automatique au bout de 3 secondes (sans avoir à scroller)
       clearTimeout(soloAutoAdvanceTimer);
       soloAutoAdvanceTimer = setTimeout(() => {
         hideResultPopup();
@@ -2688,9 +2722,13 @@
       if (!targetDevice || !spotifyToken) return;
       soloPaused = !soloPaused;
       document.getElementById("btn-solo-pause").textContent = soloPaused ? "▶️ Reprendre" : "⏸️ Pause";
-      await spotifyFetch(`https://api.spotify.com/v1/me/player/${soloPaused ? "pause" : "play"}?device_id=${targetDevice}`, {
-        method: "PUT"
-      }).catch(() => {});
+      if (soloPaused) {
+        await spotifyFetch(`https://api.spotify.com/v1/me/player/pause?device_id=${targetDevice}`, {
+          method: "PUT"
+        }).catch(() => {});
+      } else {
+        await resumeCurrentTrackSafely(targetDevice);
+      }
     };
 
     async function startSoloGame() {
