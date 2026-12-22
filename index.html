@@ -121,6 +121,11 @@
       box-shadow: none;
       border: 1px solid rgba(148, 163, 184, 0.15);
     }
+    button.solo-btn {
+      background: linear-gradient(135deg, #a855f7, #7c3aed);
+      color: #ffffff;
+      box-shadow: 0 4px 14px rgba(124, 58, 237, 0.35);
+    }
     button.danger-btn {
       background: rgba(239, 68, 68, 0.18);
       color: #fca5a5;
@@ -556,9 +561,95 @@
       </div>
     </div>
 
+    <button id="btn-go-solo" class="solo-btn">🎯 Mode Solo</button>
     <button id="btn-create">Créer un salon (Hôte)</button>
     <button id="btn-go-join" class="secondary">Rejoindre un salon</button>
     <button id="btn-install-pwa" class="secondary hidden" style="margin-top:0.75rem;">📲 Installer l'application</button>
+  </div>
+
+  <!-- 1B. MODE SOLO : CONFIGURATION -->
+  <div id="view-solo-setup" class="card hidden">
+    <h2>🎯 Mode Solo</h2>
+    <p class="status">Entraîne-toi et bats ton record sur une playlist !</p>
+
+    <div class="spotify-box" style="text-align:left;">
+      <label for="solo-player-name" style="font-size:0.8rem; color:var(--muted); font-weight:700; display:block;">Ton pseudo (pour les records & l'historique)</label>
+      <input type="text" id="solo-player-name" placeholder="Ex: Cédric, Alice, Léane..." maxlength="15" />
+
+      <label for="solo-select-playlist" style="font-size:0.8rem; color:var(--muted); font-weight:700; display:block; margin-top:0.35rem;">Playlist</label>
+      <select id="solo-select-playlist">
+        <option value="__DEFAULT__">🎵 Démo par défaut (5 titres)</option>
+      </select>
+      <div id="solo-playlist-meta" class="status" style="margin:0.2rem 0 0;"></div>
+    </div>
+
+    <div class="settings-grid">
+      <div>
+        <label for="solo-rounds">Nombre de manches</label>
+        <select id="solo-rounds">
+          <option value="5">5 manches</option>
+          <option value="10" selected>10 manches</option>
+          <option value="20">20 manches</option>
+          <option value="30">30 manches</option>
+        </select>
+      </div>
+      <div>
+        <label for="solo-duration">Durée d'écoute</label>
+        <select id="solo-duration">
+          <option value="10">10 secondes</option>
+          <option value="20" selected>20 secondes</option>
+          <option value="30">30 secondes</option>
+        </select>
+      </div>
+      <div class="settings-full">
+        <label for="solo-start-mode">Démarrage de l'extrait</label>
+        <select id="solo-start-mode">
+          <option value="random" selected>🎲 Aléatoire (recommandé)</option>
+          <option value="beginning">⏮️ Début du morceau (0 s)</option>
+          <option value="fixed">⏱️ Fixe à 45 secondes</option>
+        </select>
+      </div>
+    </div>
+
+    <button id="btn-start-solo" class="solo-btn">Lancer la partie Solo 🚀</button>
+    <button id="btn-solo-back-home" class="secondary">Retour à l'accueil</button>
+  </div>
+
+  <!-- 1C. MODE SOLO : JEU EN COURS -->
+  <div id="view-solo-game" class="card hidden">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; margin-bottom:0.5rem;">
+      <span class="round-pill" id="solo-round-indicator">Manche 1 / 10</span>
+      <div style="display:flex; align-items:center; gap:0.4rem;">
+        <span class="round-pill" style="margin:0;" id="solo-score-badge">0 pts</span>
+        <button type="button" id="btn-solo-quit" class="small-btn danger-btn">🏳️ Quitter</button>
+      </div>
+    </div>
+
+    <h3 style="margin:0.35rem 0 0.2rem;">Quel est ce morceau ?</h3>
+    <div style="display:flex; justify-content:center; align-items:center; gap:0.75rem;">
+      <span id="solo-timer-text" style="font-size:1.3rem; font-weight:900; color:var(--accent);">⏱️ 20s</span>
+      <button type="button" id="btn-solo-pause" class="small-btn secondary hidden">⏸️ Pause</button>
+    </div>
+    <div class="timer-wrapper"><div id="solo-timer-bar" class="timer-bar"></div></div>
+
+    <div id="solo-choices" class="choices-grid"></div>
+
+    <div id="solo-reveal-box" class="track-reveal hidden">
+      <img id="solo-cover-img" class="album-cover hidden" alt="Pochette album" />
+      <div class="status" style="color:#86efac; margin:0;">La bonne réponse était :</div>
+      <h3 id="solo-correct-label" style="margin:0; color:#fff;"></h3>
+    </div>
+
+    <button id="btn-solo-next" class="hidden">Manche suivante ➡️</button>
+  </div>
+
+  <!-- 1D. MODE SOLO : FIN DE PARTIE -->
+  <div id="view-solo-end" class="card hidden">
+    <h1>🎯 Partie Solo terminée !</h1>
+    <h2 id="solo-final-score" style="color:var(--accent); font-size:1.6rem; margin:0.35rem 0 0.75rem;">0 pts</h2>
+    <div id="solo-summary" class="summary-box"></div>
+    <button id="btn-solo-replay" class="solo-btn">🔁 Rejouer cette playlist</button>
+    <button id="btn-solo-end-home" class="secondary">Retour à l'accueil</button>
   </div>
 
   <!-- 2. HÔTE : SALON D'ATTENTE -->
@@ -960,6 +1051,11 @@
       sharedPlayersCache = [...seen.values()];
       renderSavedProfiles();
 
+      const soloNameInp = document.getElementById("solo-player-name");
+      if (soloNameInp && !soloNameInp.value.trim() && sharedPlayersCache.length) {
+        soloNameInp.value = sharedPlayersCache[0].name;
+      }
+
       if (duplicateKeys.length) {
         const cleanup = {};
         duplicateKeys.forEach(k => { cleanup[`sharedPlayers/${k}`] = null; });
@@ -1335,6 +1431,46 @@
       });
     }
 
+    function populateSoloPlaylistDropdown() {
+      const sel = document.getElementById("solo-select-playlist");
+      if (!sel) return;
+      const prev = sel.value;
+      sel.innerHTML = `<option value="__DEFAULT__">🎵 Démo par défaut (${DEFAULT_TRACKS.length} titres)</option>`;
+      sharedPlaylistsCache.forEach((pl) => {
+        const tracks = Array.isArray(pl.tracks) ? pl.tracks : [];
+        if (tracks.length < 4) return;
+        const opt = document.createElement("option");
+        opt.value = pl.key;
+        const th = pl.theme || "Famille";
+        opt.textContent = `${getThemeIcon(th)} ${pl.name} (${tracks.length} titres)`;
+        sel.appendChild(opt);
+      });
+      if (prev && [...sel.options].some(o => o.value === prev)) {
+        sel.value = prev;
+      } else if (activePlaylistKey && [...sel.options].some(o => o.value === activePlaylistKey)) {
+        sel.value = activePlaylistKey;
+      }
+      updateSoloPlaylistMeta();
+    }
+
+    function updateSoloPlaylistMeta() {
+      const sel = document.getElementById("solo-select-playlist");
+      const metaEl = document.getElementById("solo-playlist-meta");
+      if (!sel || !metaEl) return;
+      if (sel.value === "__DEFAULT__") {
+        metaEl.textContent = "Mode quiz sans audio Spotify (ou audio si connecté).";
+        return;
+      }
+      const pl = sharedPlaylistsCache.find(item => item.key === sel.value);
+      if (!pl) { metaEl.textContent = ""; return; }
+      const recTxt = (pl.recordScore || 0) > 0
+        ? ` • 🏆 Record : ${pl.recordScore} pts (${pl.recordHolder || "?"})`
+        : "";
+      metaEl.textContent = `Jouée ${pl.playCount || 0} fois${recTxt}`;
+    }
+
+    document.getElementById("solo-select-playlist").onchange = updateSoloPlaylistMeta;
+
     onValue(ref(db, "sharedPlaylists"), (snap) => {
       const val = snap.val() || {};
       sharedPlaylistsCache = Object.entries(val)
@@ -1352,6 +1488,7 @@
       populateThemeSelector();
       renderSharedPlaylists();
       populatePlaylistDropdown();
+      populateSoloPlaylistDropdown();
     });
 
     // --- HISTORIQUE DES 5 DERNIÈRES PARTIES (/gameHistory) ---
@@ -1378,6 +1515,7 @@
 
       listEl.innerHTML = games.map((g) => {
         const ranking = Array.isArray(g.ranking) ? g.ranking : [];
+        const soloTag = g.isSolo ? ` <span style="color:#c084fc; font-size:0.72rem;">• SOLO</span>` : "";
         const podiumTxt = ranking.slice(0, 3).map((p, idx) => {
           const medal = idx === 0 ? "🥇" : idx === 1 ? "🥈" : "🥉";
           return `${medal} <strong>${p.name}</strong> (${p.score} pts)`;
@@ -1386,7 +1524,7 @@
         return `
           <div class="saved-pl-item" style="flex-direction:column; align-items:flex-start; gap:0.2rem; margin-bottom:0.45rem;">
             <div style="display:flex; justify-content:space-between; width:100%; align-items:center;">
-              <span class="saved-pl-title" style="font-size:0.85rem;">🎧 ${g.playlistName || "Playlist"}</span>
+              <span class="saved-pl-title" style="font-size:0.85rem;">🎧 ${g.playlistName || "Playlist"}${soloTag}</span>
               <span class="saved-pl-meta" style="font-size:0.72rem;">${formatHistoryDate(g.playedAt)}</span>
             </div>
             <div class="saved-pl-meta" style="font-size:0.78rem; color:#e2e8f0; line-height:1.3;">
@@ -2001,6 +2139,9 @@
     // --- LOGIQUE DU JEU ---
     const views = {
       home: document.getElementById("view-home"),
+      soloSetup: document.getElementById("view-solo-setup"),
+      soloGame: document.getElementById("view-solo-game"),
+      soloEnd: document.getElementById("view-solo-end"),
       hostLobby: document.getElementById("view-host-lobby"),
       hostGame: document.getElementById("view-host-game"),
       join: document.getElementById("view-join"),
@@ -2045,6 +2186,298 @@
       window.location.href = REDIRECT_URI;
     };
     document.getElementById("btn-create").onclick = createHostRoom;
+
+    // --- MODE SOLO ---
+    let soloSourceTracks = [...DEFAULT_TRACKS];
+    let soloTracks = [];
+    let soloIndex = 0;
+    let soloScore = 0;
+    let soloGoodStreak = 0;
+    let soloBadStreak = 0;
+    let soloCorrectCount = 0;
+    let soloWrongCount = 0;
+    let soloTotalReaction = 0;
+    let soloDuration = 20;
+    let soloStartMode = "random";
+    let soloTimeLeft = 20;
+    let soloTimerId = null;
+    let soloAnswered = false;
+    let soloPaused = false;
+    let soloPlayerName = "Joueur Solo";
+
+    document.getElementById("btn-go-solo").onclick = () => {
+      populateSoloPlaylistDropdown();
+      showView("soloSetup");
+    };
+    document.getElementById("btn-solo-back-home").onclick = () => showView("home");
+
+    function stopSoloTimers() {
+      clearInterval(soloTimerId);
+      soloTimerId = null;
+    }
+
+    function pauseSoloAudioIfPlaying() {
+      const targetDevice = selectedDeviceId || spotifyDeviceId;
+      if (targetDevice && spotifyToken) {
+        spotifyFetch(`https://api.spotify.com/v1/me/player/pause?device_id=${targetDevice}`, { method: "PUT" }).catch(() => {});
+      }
+    }
+
+    function startSoloCountdown() {
+      stopSoloTimers();
+      const txtEl = document.getElementById("solo-timer-text");
+      const barEl = document.getElementById("solo-timer-bar");
+      txtEl.textContent = `⏱️ ${soloTimeLeft}s`;
+      barEl.style.width = `${(Math.max(0, soloTimeLeft) / soloDuration) * 100}%`;
+
+      soloTimerId = setInterval(() => {
+        if (soloPaused || soloAnswered) return;
+        soloTimeLeft--;
+        txtEl.textContent = `⏱️ ${soloTimeLeft}s`;
+        barEl.style.width = `${(Math.max(0, soloTimeLeft) / soloDuration) * 100}%`;
+        if (soloTimeLeft > 0 && soloTimeLeft <= 5) sfx.tick();
+        if (soloTimeLeft <= 0) {
+          stopSoloTimers();
+          handleSoloTimeout();
+        }
+      }, 1000);
+    }
+
+    function revealSoloRound(track, choices, correctIndex) {
+      pauseSoloAudioIfPlaying();
+      document.getElementById("solo-correct-label").textContent = choices[correctIndex].label;
+      const coverEl = document.getElementById("solo-cover-img");
+      if (track.cover) { coverEl.src = track.cover; coverEl.classList.remove("hidden"); }
+      else { coverEl.classList.add("hidden"); }
+      document.getElementById("solo-reveal-box").classList.remove("hidden");
+      const nextBtn = document.getElementById("btn-solo-next");
+      nextBtn.classList.remove("hidden");
+      nextBtn.textContent = soloIndex + 1 >= soloTracks.length ? "Voir mon score final 🏆" : "Manche suivante ➡️";
+    }
+
+    function handleSoloTimeout() {
+      if (soloAnswered) return;
+      soloAnswered = true;
+      soloGoodStreak = 0;
+      soloBadStreak++;
+      soloWrongCount++;
+      sfx.wrong();
+
+      const track = soloTracks[soloIndex];
+      const choices = window._soloCurrentChoices || [];
+      const correctIndex = window._soloCurrentCorrectIdx ?? 0;
+
+      const btns = document.querySelectorAll("#solo-choices .choice-btn");
+      btns.forEach((b, i) => {
+        b.disabled = true;
+        b.classList.add(i === correctIndex ? "correct" : "dimmed");
+      });
+
+      showResultPopup({
+        isRight: false,
+        points: 0,
+        reactionTime: soloDuration,
+        correctLabel: choices[correctIndex]?.label || `${track.title} — ${track.artist}`,
+        cover: track.cover,
+        goodStreak: soloGoodStreak,
+        badStreak: soloBadStreak
+      });
+      revealSoloRound(track, choices, correctIndex);
+    }
+
+    async function launchSoloRound() {
+      soloAnswered = false;
+      soloPaused = false;
+      const pauseBtn = document.getElementById("btn-solo-pause");
+      const hasAudio = Boolean(spotifyToken && (selectedDeviceId || spotifyDeviceId));
+      pauseBtn.classList.toggle("hidden", !hasAudio);
+      pauseBtn.textContent = "⏸️ Pause";
+
+      const track = soloTracks[soloIndex];
+      const choices = generateQuizChoices(track, soloSourceTracks);
+      const correctIndex = choices.findIndex(c => c.isCorrect);
+      window._soloCurrentChoices = choices;
+      window._soloCurrentCorrectIdx = correctIndex;
+
+      document.getElementById("solo-round-indicator").textContent = `Manche ${soloIndex + 1} / ${soloTracks.length}`;
+      document.getElementById("solo-score-badge").textContent = `${soloScore} pts`;
+      document.getElementById("solo-reveal-box").classList.add("hidden");
+      document.getElementById("btn-solo-next").classList.add("hidden");
+
+      if (track.uri && hasAudio) {
+        roundDuration = soloDuration;
+        startMode = soloStartMode;
+        playSpotifySnippet(track);
+      }
+
+      const container = document.getElementById("solo-choices");
+      container.innerHTML = "";
+      const letters = ["A", "B", "C", "D"];
+      const classes = ["choice-a", "choice-b", "choice-c", "choice-d"];
+
+      choices.forEach((choice, idx) => {
+        const btn = document.createElement("button");
+        btn.className = `choice-btn ${classes[idx]}`;
+        btn.innerHTML = `<span class="choice-letter">${letters[idx]}</span><span>${choice.label}</span>`;
+        btn.onclick = () => {
+          if (soloAnswered) return;
+          soloAnswered = true;
+          stopSoloTimers();
+
+          const allBtns = container.querySelectorAll(".choice-btn");
+          allBtns.forEach(b => { b.disabled = true; b.classList.add("dimmed"); });
+
+          const isRight = idx === correctIndex;
+          const reactionTime = Math.min(soloDuration, Math.max(0.1, soloDuration - soloTimeLeft));
+          let earnedPoints = 0;
+
+          if (isRight) {
+            soloGoodStreak++;
+            soloBadStreak = 0;
+            soloCorrectCount++;
+            soloTotalReaction += reactionTime;
+            const basePts = Math.max(100, Math.round(1000 - reactionTime * (700 / soloDuration)));
+            const bonus = soloGoodStreak >= 2 ? 100 : 0;
+            earnedPoints = basePts + bonus;
+            sfx.correct();
+            if (navigator.vibrate) navigator.vibrate(180);
+          } else {
+            soloGoodStreak = 0;
+            soloBadStreak++;
+            soloWrongCount++;
+            sfx.wrong();
+            if (navigator.vibrate) navigator.vibrate([100, 60, 100]);
+          }
+
+          btn.classList.remove("dimmed");
+          btn.classList.add(isRight ? "correct" : "wrong");
+          if (!isRight) {
+            allBtns[correctIndex].classList.remove("dimmed");
+            allBtns[correctIndex].classList.add("correct");
+          }
+
+          soloScore += earnedPoints;
+          document.getElementById("solo-score-badge").textContent = `${soloScore} pts`;
+
+          showResultPopup({
+            isRight,
+            points: earnedPoints,
+            reactionTime,
+            correctLabel: choices[correctIndex].label,
+            cover: track.cover,
+            goodStreak: soloGoodStreak,
+            badStreak: soloBadStreak
+          });
+          revealSoloRound(track, choices, correctIndex);
+        };
+        container.appendChild(btn);
+      });
+
+      soloTimeLeft = soloDuration;
+      startSoloCountdown();
+    }
+
+    document.getElementById("btn-solo-pause").onclick = async () => {
+      const targetDevice = selectedDeviceId || spotifyDeviceId;
+      if (!targetDevice || !spotifyToken) return;
+      soloPaused = !soloPaused;
+      document.getElementById("btn-solo-pause").textContent = soloPaused ? "▶️ Reprendre" : "⏸️ Pause";
+      await spotifyFetch(`https://api.spotify.com/v1/me/player/${soloPaused ? "pause" : "play"}?device_id=${targetDevice}`, {
+        method: "PUT"
+      }).catch(() => {});
+    };
+
+    async function startSoloGame() {
+      soloPlayerName = document.getElementById("solo-player-name").value.trim() || "Joueur Solo";
+      const chosenKey = document.getElementById("solo-select-playlist").value;
+      if (chosenKey === "__DEFAULT__") {
+        soloSourceTracks = [...DEFAULT_TRACKS];
+        activePlaylistKey = null;
+        activePlaylistLabel = "Démo par défaut";
+      } else {
+        const pl = sharedPlaylistsCache.find(item => item.key === chosenKey);
+        if (pl && Array.isArray(pl.tracks) && pl.tracks.length >= 4) {
+          soloSourceTracks = pl.tracks;
+          activePlaylistKey = pl.key;
+          activePlaylistLabel = pl.name;
+        }
+      }
+
+      const requestedRounds = parseInt(document.getElementById("solo-rounds").value, 10) || 10;
+      soloDuration = parseInt(document.getElementById("solo-duration").value, 10) || 20;
+      soloStartMode = document.getElementById("solo-start-mode").value || "random";
+
+      const maxRounds = Math.min(requestedRounds, soloSourceTracks.length);
+      soloTracks = [...soloSourceTracks].sort(() => Math.random() - 0.5).slice(0, maxRounds);
+      soloIndex = 0;
+      soloScore = 0;
+      soloGoodStreak = 0;
+      soloBadStreak = 0;
+      soloCorrectCount = 0;
+      soloWrongCount = 0;
+      soloTotalReaction = 0;
+
+      showView("soloGame");
+      await launchSoloRound();
+    }
+
+    document.getElementById("btn-start-solo").onclick = startSoloGame;
+    document.getElementById("btn-solo-replay").onclick = startSoloGame;
+
+    document.getElementById("btn-solo-next").onclick = async () => {
+      hideResultPopup();
+      soloIndex++;
+      if (soloIndex >= soloTracks.length) {
+        stopSoloTimers();
+        pauseSoloAudioIfPlaying();
+        sfx.fanfare();
+
+        const avgSpeed = soloCorrectCount > 0 ? (soloTotalReaction / soloCorrectCount).toFixed(1) : null;
+        document.getElementById("solo-final-score").textContent = `${soloScore} pts`;
+        document.getElementById("solo-summary").innerHTML = `
+          <div class="summary-item">
+            <span class="summary-icon">🎯</span>
+            <div>
+              <div class="summary-label">Joueur Solo</div>
+              <div class="summary-val">${soloPlayerName} — ${soloScore} pts</div>
+            </div>
+          </div>
+          <div class="summary-item">
+            <span class="summary-icon">✅</span>
+            <div>
+              <div class="summary-label">Précision</div>
+              <div class="summary-val">${soloCorrectCount} bonne${soloCorrectCount > 1 ? "s" : ""} réponse${soloCorrectCount > 1 ? "s" : ""} / ${soloTracks.length} manches (${soloWrongCount} erreur${soloWrongCount > 1 ? "s" : ""})</div>
+            </div>
+          </div>
+          <div class="summary-item">
+            <span class="summary-icon">⚡</span>
+            <div>
+              <div class="summary-label">Temps de réaction moyen</div>
+              <div class="summary-val">${avgSpeed ? `${avgSpeed}s par bonne réponse` : "Aucune bonne réponse"}</div>
+            </div>
+          </div>
+        `;
+
+        await updatePlaylistStats(
+          [{ name: soloPlayerName, score: soloScore }],
+          { isSolo: true, roundsCount: soloTracks.length }
+        );
+        showView("soloEnd");
+      } else {
+        await launchSoloRound();
+      }
+    };
+
+    document.getElementById("btn-solo-quit").onclick = () => {
+      stopSoloTimers();
+      hideResultPopup();
+      pauseSoloAudioIfPlaying();
+      showView("home");
+    };
+    document.getElementById("btn-solo-end-home").onclick = () => {
+      hideResultPopup();
+      showView("home");
+    };
 
     document.getElementById("btn-clear-room-players").onclick = async () => {
       if (!currentRoom) return;
@@ -2229,8 +2662,8 @@
       await update(ref(db, `rooms/${currentRoom}/currentRound`), { revealed: true });
     };
 
-    async function updatePlaylistStats(playersObj) {
-      const players = Object.values(playersObj || {});
+    async function updatePlaylistStats(playersObj, opts = {}) {
+      const players = Array.isArray(playersObj) ? playersObj : Object.values(playersObj || {});
       if (!players.length) return;
 
       const sortedPlayers = [...players]
@@ -2264,7 +2697,8 @@
       await set(push(ref(db, "gameHistory")), {
         playlistName: activePlaylistLabel || "Démo par défaut",
         playlistKey: activePlaylistKey || null,
-        rounds: gameTracks.length,
+        rounds: opts.roundsCount ?? gameTracks.length,
+        isSolo: Boolean(opts.isSolo),
         playedAt: Date.now(),
         ranking: sortedPlayers
       });
