@@ -331,6 +331,13 @@
     }
     .preview-row:last-child { border-bottom: none; }
 
+    .players-header-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.5rem;
+      margin-top: 0.5rem;
+    }
     .players-list {
       list-style: none;
       padding: 0;
@@ -460,19 +467,24 @@
     .summary-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; font-weight: 800; letter-spacing: 0.04em; }
     .summary-val { font-size: 1rem; font-weight: 800; color: var(--text); }
 
-    /* Pop-up Bonne / Mauvaise réponse */
+    /* Pop-ups (Avertissement ouverture & Résultat joueur) */
     .popup-overlay {
       position: fixed; inset: 0;
-      background: rgba(9, 13, 22, 0.82);
+      background: rgba(9, 13, 22, 0.84);
       backdrop-filter: blur(8px);
       display: flex; justify-content: center; align-items: center;
       padding: 1.5rem; z-index: 999;
     }
     .popup-box {
-      width: 100%; max-width: 360px; border-radius: 24px;
+      width: 100%; max-width: 390px; border-radius: 24px;
       padding: 1.75rem 1.5rem; text-align: center;
       box-shadow: 0 25px 60px rgba(0,0,0,0.65);
       animation: popIn 0.3s cubic-bezier(.17,.67,.29,1.25);
+    }
+    .popup-box.info {
+      background: linear-gradient(160deg, #1e293b, #0f172a);
+      border: 2px solid var(--accent);
+      text-align: left;
     }
     @keyframes popIn {
       0% { transform: scale(0.75); opacity: 0; }
@@ -497,6 +509,25 @@
   </style>
 </head>
 <body>
+
+  <!-- POP-UP AVERTISSEMENT À L'OUVERTURE -->
+  <div id="welcome-popup" class="popup-overlay hidden">
+    <div class="popup-box info">
+      <div style="text-align:center; font-size:2.4rem; margin-bottom:0.35rem;">💻📱</div>
+      <h3 style="text-align:center; color:var(--accent); margin-bottom:0.65rem;">À savoir avant de lancer</h3>
+      <p style="font-size:0.92rem; line-height:1.45; margin:0 0 0.6rem; color:#e2e8f0;">
+        L'ouverture du salon et la diffusion du son doivent se faire sur un <strong>appareil non joueur</strong> (de préférence un <strong>PC</strong> ou un <strong>Chromebook</strong> relié à la TV/enceinte).
+      </p>
+      <p style="font-size:0.92rem; line-height:1.45; margin:0 0 0.85rem; color:#e2e8f0;">
+        Les parties et réponses des joueurs se font ensuite chacun sur son <strong>smartphone</strong> (via le code ou le QR code).
+      </p>
+      <label style="display:flex; align-items:center; gap:0.5rem; font-size:0.82rem; color:var(--muted); cursor:pointer; margin-bottom:0.4rem;">
+        <input type="checkbox" id="chk-dont-show-welcome" style="width:auto; margin:0;" />
+        <span>Ne plus afficher cet avertissement sur cet appareil</span>
+      </label>
+      <button type="button" id="btn-close-welcome">J'ai compris 👌</button>
+    </div>
+  </div>
 
   <!-- POP-UP RÉSULTAT JOUEUR -->
   <div id="result-popup" class="popup-overlay hidden">
@@ -600,7 +631,10 @@
       </div>
     </div>
 
-    <h3>Joueurs (<span id="player-count">0</span>)</h3>
+    <div class="players-header-row">
+      <h3 style="margin:0;">Joueurs (<span id="player-count">0</span>)</h3>
+      <button type="button" id="btn-clear-room-players" class="small-btn secondary">🧹 Vider le salon</button>
+    </div>
     <ul id="host-players" class="players-list"></ul>
 
     <button id="btn-start-game">Lancer la partie 🚀</button>
@@ -704,6 +738,18 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, push, onValue, update, remove, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
+    // --- POP-UP D'AVERTISSEMENT À L'OUVERTURE ---
+    const WELCOME_DISMISSED_KEY = "spotiquizz_welcome_dismissed_v1";
+    if (!localStorage.getItem(WELCOME_DISMISSED_KEY)) {
+      document.getElementById("welcome-popup").classList.remove("hidden");
+    }
+    document.getElementById("btn-close-welcome").onclick = () => {
+      if (document.getElementById("chk-dont-show-welcome").checked) {
+        localStorage.setItem(WELCOME_DISMISSED_KEY, "1");
+      }
+      document.getElementById("welcome-popup").classList.add("hidden");
+    };
+
     // --- EFFETS SONORES (WEB AUDIO API) ---
     let audioCtx = null;
     function getAudioCtx() {
@@ -787,6 +833,10 @@
     const app = initializeApp(firebaseConfig);
     const db = getDatabase(app);
 
+    function normalizePlayerKeyName(name) {
+      return (name || "").trim().toLowerCase();
+    }
+
     // --- AVATARS & HISTORIQUE FAMILIAL DES JOUEURS (/sharedPlayers) ---
     const PRESET_AVATARS = ["😎", "🦊", "🎸", "🎧", "🦄", "🐉", "🚀", "👑", "🐱", "🕹️"];
     let selectedAvatar = PRESET_AVATARS[0];
@@ -858,12 +908,12 @@
         listEl.innerHTML = `<span class="status" style="margin:0;">Aucun profil mémorisé pour l'instant.</span>`;
         return;
       }
-      const currentName = document.getElementById("input-name").value.trim().toLowerCase();
+      const currentName = normalizePlayerKeyName(document.getElementById("input-name").value);
       listEl.innerHTML = "";
       sharedPlayersCache.forEach(prof => {
         const chip = document.createElement("button");
         chip.type = "button";
-        const isSel = currentName && prof.name.toLowerCase() === currentName;
+        const isSel = currentName && normalizePlayerKeyName(prof.name) === currentName;
         chip.className = `saved-profile-chip ${isSel ? "selected" : ""}`;
         chip.innerHTML = `${renderAvatarHTML(prof.avatar, prof.photoUrl)}<span>${prof.name}</span>`;
         chip.onclick = () => {
@@ -877,24 +927,53 @@
       });
     }
 
-    onValue(ref(db, "sharedPlayers"), (snap) => {
+    document.getElementById("input-name").addEventListener("input", renderSavedProfiles);
+
+    onValue(ref(db, "sharedPlayers"), async (snap) => {
       const val = snap.val() || {};
-      sharedPlayersCache = Object.entries(val)
+      const entries = Object.entries(val)
         .map(([key, item]) => ({ key, ...item }))
+        .filter(p => p.name && p.name.trim())
         .sort((a, b) => (b.lastPlayedAt || 0) - (a.lastPlayedAt || 0));
+
+      // Déduplication : garder le plus récent par pseudo normalisé et nettoyer les doublons en base
+      const seen = new Map();
+      const duplicateKeys = [];
+      for (const item of entries) {
+        const norm = normalizePlayerKeyName(item.name);
+        if (!seen.has(norm)) {
+          seen.set(norm, item);
+        } else {
+          duplicateKeys.push(item.key);
+        }
+      }
+      sharedPlayersCache = [...seen.values()];
       renderSavedProfiles();
+
+      if (duplicateKeys.length) {
+        const cleanup = {};
+        duplicateKeys.forEach(k => { cleanup[`sharedPlayers/${k}`] = null; });
+        update(ref(db), cleanup).catch(() => {});
+      }
     });
 
     async function savePlayerToHistory(name, avatar, photoUrl) {
-      const existing = sharedPlayersCache.find(p => p.name.toLowerCase() === name.toLowerCase());
+      const norm = normalizePlayerKeyName(name);
+      const matches = sharedPlayersCache.filter(p => normalizePlayerKeyName(p.name) === norm);
       const payload = {
-        name,
+        name: name.trim(),
         avatar: avatar || PRESET_AVATARS[0],
         photoUrl: photoUrl || null,
         lastPlayedAt: Date.now()
       };
-      if (existing) {
-        await set(ref(db, `sharedPlayers/${existing.key}`), payload);
+      if (matches.length) {
+        const primaryKey = matches[0].key;
+        await set(ref(db, `sharedPlayers/${primaryKey}`), payload);
+        if (matches.length > 1) {
+          const cleanup = {};
+          matches.slice(1).forEach(dup => { cleanup[`sharedPlayers/${dup.key}`] = null; });
+          await update(ref(db), cleanup);
+        }
       } else {
         await set(push(ref(db, "sharedPlayers")), payload);
       }
@@ -1546,6 +1625,11 @@
     };
     document.getElementById("btn-create").onclick = createHostRoom;
 
+    document.getElementById("btn-clear-room-players").onclick = async () => {
+      if (!currentRoom) return;
+      await set(ref(db, `rooms/${currentRoom}/players`), {});
+    };
+
     async function createHostRoom() {
       currentRoom = generateCode();
       await purgeStaleRooms(currentRoom);
@@ -1558,8 +1642,30 @@
       if (spotifyToken) markSpotifyConnected();
       showView("hostLobby");
 
-      onValue(ref(db, `rooms/${currentRoom}/players`), (snapshot) => {
-        latestPlayers = snapshot.val() || {};
+      onValue(ref(db, `rooms/${currentRoom}/players`), async (snapshot) => {
+        const rawPlayers = snapshot.val() || {};
+
+        // Anti-doublon dans le salon : garder la dernière connexion par pseudo normalisé
+        const byName = new Map();
+        const dupIds = [];
+        Object.entries(rawPlayers)
+          .sort((a, b) => (a[1]?.joinedAt || 0) - (b[1]?.joinedAt || 0))
+          .forEach(([pid, pData]) => {
+            if (!pData?.name) return;
+            const norm = normalizePlayerKeyName(pData.name);
+            if (byName.has(norm)) {
+              dupIds.push(byName.get(norm).pid);
+            }
+            byName.set(norm, { pid, data: pData });
+          });
+
+        if (dupIds.length) {
+          const updates = {};
+          dupIds.forEach(id => { updates[`rooms/${currentRoom}/players/${id}`] = null; });
+          await update(ref(db), updates).catch(() => {});
+        }
+
+        latestPlayers = Object.fromEntries([...byName.values()].map(({ pid, data }) => [pid, data]));
         const entries = Object.values(latestPlayers);
         document.getElementById("player-count").textContent = entries.length;
 
@@ -1728,9 +1834,33 @@
       await savePlayerToHistory(name, selectedAvatar, selectedPhotoDataUrl);
 
       currentRoom = code;
-      const newPlayerRef = push(ref(db, `rooms/${currentRoom}/players`));
-      playerId = newPlayerRef.key;
-      await set(newPlayerRef, {
+      const norm = normalizePlayerKeyName(name);
+      const existingSnap = await get(ref(db, `rooms/${currentRoom}/players`));
+      let targetPlayerId = null;
+      const removeDups = {};
+
+      if (existingSnap.exists()) {
+        Object.entries(existingSnap.val()).forEach(([pid, pData]) => {
+          if (normalizePlayerKeyName(pData?.name) === norm) {
+            if (!targetPlayerId) {
+              targetPlayerId = pid;
+            } else {
+              removeDups[`rooms/${currentRoom}/players/${pid}`] = null;
+            }
+          }
+        });
+      }
+
+      if (!targetPlayerId) {
+        targetPlayerId = push(ref(db, `rooms/${currentRoom}/players`)).key;
+      }
+      playerId = targetPlayerId;
+
+      if (Object.keys(removeDups).length) {
+        await update(ref(db), removeDups);
+      }
+
+      await set(ref(db, `rooms/${currentRoom}/players/${playerId}`), {
         name,
         avatar: selectedAvatar,
         photoUrl: selectedPhotoDataUrl || null,
