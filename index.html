@@ -245,6 +245,31 @@
       transform: scale(1.06);
     }
 
+    /* Gestionnaire de profils */
+    .profile-manager-list {
+      max-height: 360px;
+      overflow-y: auto;
+      display: flex;
+      flex-direction: column;
+      gap: 0.55rem;
+      margin: 0.75rem 0;
+      padding-right: 0.2rem;
+    }
+    .profile-manager-row {
+      display: flex;
+      align-items: center;
+      gap: 0.6rem;
+      background: rgba(15, 23, 42, 0.85);
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 14px;
+      padding: 0.6rem 0.75rem;
+    }
+    .profile-manager-row.editing {
+      flex-direction: column;
+      align-items: stretch;
+      border-color: var(--accent);
+    }
+
     /* Blocs & logos par thème */
     .theme-filter-bar {
       display: flex;
@@ -471,7 +496,7 @@
     .summary-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; font-weight: 800; letter-spacing: 0.04em; }
     .summary-val { font-size: 1rem; font-weight: 800; color: var(--text); }
 
-    /* Pop-ups (Avertissement ouverture & Résultat joueur) */
+    /* Pop-ups */
     .popup-overlay {
       position: fixed; inset: 0;
       background: rgba(9, 13, 22, 0.84);
@@ -480,8 +505,8 @@
       padding: 1.5rem; z-index: 999;
     }
     .popup-box {
-      width: 100%; max-width: 390px; border-radius: 24px;
-      padding: 1.75rem 1.5rem; text-align: center;
+      width: 100%; max-width: 440px; border-radius: 24px;
+      padding: 1.5rem; text-align: center;
       box-shadow: 0 25px 60px rgba(0,0,0,0.65);
       animation: popIn 0.3s cubic-bezier(.17,.67,.29,1.25);
     }
@@ -533,6 +558,19 @@
     </div>
   </div>
 
+  <!-- POP-UP ÉDITEUR DE PROFILS FAMILIAUX -->
+  <div id="profile-manager-popup" class="popup-overlay hidden">
+    <div class="popup-box info">
+      <div style="display:flex; justify-content:space-between; align-items:center;">
+        <h3 style="margin:0; color:var(--accent);">👥 Gérer les profils</h3>
+        <button type="button" id="btn-close-profile-manager" class="small-btn secondary">✕</button>
+      </div>
+      <p class="status" style="margin:0.35rem 0 0.5rem;">Renomme, change l'avatar ou supprime les profils en trop (doublons, tests...).</p>
+      <div id="profile-manager-list" class="profile-manager-list"></div>
+      <button type="button" id="btn-done-profile-manager" class="secondary">Fermer</button>
+    </div>
+  </div>
+
   <!-- POP-UP RÉSULTAT JOUEUR -->
   <div id="result-popup" class="popup-overlay hidden">
     <div id="result-popup-box" class="popup-box success">
@@ -572,11 +610,26 @@
     <h2>🎯 Mode Solo</h2>
     <p class="status">Entraîne-toi et bats ton record sur une playlist !</p>
 
-    <div class="spotify-box" style="text-align:left;">
-      <label for="solo-player-name" style="font-size:0.8rem; color:var(--muted); font-weight:700; display:block;">Ton pseudo (pour les records & l'historique)</label>
-      <input type="text" id="solo-player-name" placeholder="Ex: Cédric, Alice, Léane..." maxlength="15" />
+    <div class="profile-picker-box">
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.45rem;">
+        <span style="font-size:0.82rem; font-weight:800; color:var(--accent);">👨‍👩‍👧‍👦 Profils enregistrés</span>
+        <button type="button" id="btn-open-profile-manager-solo" class="small-btn secondary">✏️ Gérer les profils</button>
+      </div>
+      <div id="solo-saved-profiles-list" class="saved-profiles-grid">
+        <span class="status" style="margin:0;">Chargement...</span>
+      </div>
 
-      <label for="solo-select-playlist" style="font-size:0.8rem; color:var(--muted); font-weight:700; display:block; margin-top:0.35rem;">Playlist</label>
+      <div style="display:flex; align-items:center; gap:0.75rem; margin-top:0.35rem;">
+        <div id="solo-avatar-preview-wrap"></div>
+        <div style="flex:1;">
+          <label for="solo-player-name" style="font-size:0.76rem; color:var(--muted); font-weight:700; display:block;">Ton pseudo (pour les records & l'historique)</label>
+          <input type="text" id="solo-player-name" placeholder="Ex: Cédric, Alice, Léane..." maxlength="15" style="margin:0.2rem 0 0;" />
+        </div>
+      </div>
+    </div>
+
+    <div class="spotify-box" style="text-align:left; margin:0.75rem 0;">
+      <label for="solo-select-playlist" style="font-size:0.8rem; color:var(--muted); font-weight:700; display:block;">Playlist</label>
       <select id="solo-select-playlist">
         <option value="__DEFAULT__">🎵 Démo par défaut (5 titres)</option>
       </select>
@@ -791,7 +844,10 @@
     <input type="text" id="input-code" placeholder="Code du salon (ex: ABCD)" maxlength="4" style="text-transform: uppercase;" />
 
     <div class="profile-picker-box">
-      <div style="font-size:0.82rem; font-weight:800; color:var(--accent); margin-bottom:0.35rem;">👨‍👩‍👧‍👦 Joueurs de la famille (clic pour préremplir)</div>
+      <div style="display:flex; justify-content:space-between; align-items:center; gap:0.5rem; margin-bottom:0.35rem;">
+        <span style="font-size:0.82rem; font-weight:800; color:var(--accent);">👨‍👩‍👧‍👦 Joueurs de la famille</span>
+        <button type="button" id="btn-open-profile-manager-join" class="small-btn secondary">✏️ Gérer</button>
+      </div>
       <div id="saved-profiles-list" class="saved-profiles-grid">
         <span class="status" style="margin:0;">Chargement...</span>
       </div>
@@ -943,7 +999,10 @@
     const PRESET_AVATARS = ["😎", "🦊", "🎸", "🎧", "🦄", "🐉", "🚀", "👑", "🐱", "🕹️"];
     let selectedAvatar = PRESET_AVATARS[0];
     let selectedPhotoDataUrl = null;
+    let soloSelectedAvatar = PRESET_AVATARS[0];
+    let soloSelectedPhotoDataUrl = null;
     let sharedPlayersCache = [];
+    let editingProfileKey = null;
 
     function renderAvatarHTML(avatar, photoUrl, sizeClass = "") {
       if (photoUrl) {
@@ -958,6 +1017,13 @@
       document.querySelectorAll(".avatar-opt").forEach(btn => {
         btn.classList.toggle("active", !selectedPhotoDataUrl && btn.dataset.av === selectedAvatar);
       });
+    }
+
+    function updateSoloAvatarPreview() {
+      const wrap = document.getElementById("solo-avatar-preview-wrap");
+      if (wrap) {
+        wrap.innerHTML = renderAvatarHTML(soloSelectedAvatar, soloSelectedPhotoDataUrl, "lg");
+      }
     }
 
     function initAvatarPicker() {
@@ -977,6 +1043,7 @@
         container.appendChild(btn);
       });
       updateAvatarPreview();
+      updateSoloAvatarPreview();
     }
     initAvatarPicker();
 
@@ -1005,31 +1072,162 @@
     };
 
     function renderSavedProfiles() {
+      // 1. Vue Rejoindre un salon
       const listEl = document.getElementById("saved-profiles-list");
+      if (listEl) {
+        if (!sharedPlayersCache.length) {
+          listEl.innerHTML = `<span class="status" style="margin:0;">Aucun profil mémorisé pour l'instant.</span>`;
+        } else {
+          const currentName = normalizePlayerKeyName(document.getElementById("input-name").value);
+          listEl.innerHTML = "";
+          sharedPlayersCache.forEach(prof => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            const isSel = currentName && normalizePlayerKeyName(prof.name) === currentName;
+            chip.className = `saved-profile-chip ${isSel ? "selected" : ""}`;
+            chip.innerHTML = `${renderAvatarHTML(prof.avatar, prof.photoUrl)}<span>${prof.name}</span>`;
+            chip.onclick = () => {
+              document.getElementById("input-name").value = prof.name;
+              selectedAvatar = prof.avatar || PRESET_AVATARS[0];
+              selectedPhotoDataUrl = prof.photoUrl || null;
+              updateAvatarPreview();
+              renderSavedProfiles();
+            };
+            listEl.appendChild(chip);
+          });
+        }
+      }
+
+      // 2. Vue Mode Solo
+      const soloListEl = document.getElementById("solo-saved-profiles-list");
+      if (soloListEl) {
+        if (!sharedPlayersCache.length) {
+          soloListEl.innerHTML = `<span class="status" style="margin:0;">Aucun profil mémorisé pour l'instant.</span>`;
+        } else {
+          const soloName = normalizePlayerKeyName(document.getElementById("solo-player-name").value);
+          soloListEl.innerHTML = "";
+          sharedPlayersCache.forEach(prof => {
+            const chip = document.createElement("button");
+            chip.type = "button";
+            const isSel = soloName && normalizePlayerKeyName(prof.name) === soloName;
+            chip.className = `saved-profile-chip ${isSel ? "selected" : ""}`;
+            chip.innerHTML = `${renderAvatarHTML(prof.avatar, prof.photoUrl)}<span>${prof.name}</span>`;
+            chip.onclick = () => {
+              document.getElementById("solo-player-name").value = prof.name;
+              soloSelectedAvatar = prof.avatar || PRESET_AVATARS[0];
+              soloSelectedPhotoDataUrl = prof.photoUrl || null;
+              updateSoloAvatarPreview();
+              renderSavedProfiles();
+            };
+            soloListEl.appendChild(chip);
+          });
+        }
+      }
+    }
+
+    function renderProfileManagerList() {
+      const listEl = document.getElementById("profile-manager-list");
+      if (!listEl) return;
       if (!sharedPlayersCache.length) {
-        listEl.innerHTML = `<span class="status" style="margin:0;">Aucun profil mémorisé pour l'instant.</span>`;
+        listEl.innerHTML = `<p class="status" style="text-align:center; margin:0.5rem 0;">Aucun profil enregistré.</p>`;
         return;
       }
-      const currentName = normalizePlayerKeyName(document.getElementById("input-name").value);
+
       listEl.innerHTML = "";
-      sharedPlayersCache.forEach(prof => {
-        const chip = document.createElement("button");
-        chip.type = "button";
-        const isSel = currentName && normalizePlayerKeyName(prof.name) === currentName;
-        chip.className = `saved-profile-chip ${isSel ? "selected" : ""}`;
-        chip.innerHTML = `${renderAvatarHTML(prof.avatar, prof.photoUrl)}<span>${prof.name}</span>`;
-        chip.onclick = () => {
-          document.getElementById("input-name").value = prof.name;
-          selectedAvatar = prof.avatar || PRESET_AVATARS[0];
-          selectedPhotoDataUrl = prof.photoUrl || null;
-          updateAvatarPreview();
-          renderSavedProfiles();
-        };
-        listEl.appendChild(chip);
+      sharedPlayersCache.forEach((prof) => {
+        const isEditing = editingProfileKey === prof.key;
+        const row = document.createElement("div");
+        row.className = `profile-manager-row ${isEditing ? "editing" : ""}`;
+
+        if (isEditing) {
+          let tempAvatar = prof.avatar || PRESET_AVATARS[0];
+          let tempPhoto = prof.photoUrl || null;
+
+          row.innerHTML = `
+            <div style="display:flex; align-items:center; gap:0.6rem;">
+              <div id="mgr-av-prev-${prof.key}">${renderAvatarHTML(tempAvatar, tempPhoto)}</div>
+              <input type="text" id="mgr-name-${prof.key}" value="${prof.name.replace(/"/g, "&quot;")}" maxlength="15" style="margin:0;" />
+            </div>
+            <div class="avatar-choices" style="margin:0.45rem 0;">
+              ${PRESET_AVATARS.map(av => `<button type="button" class="avatar-opt ${!tempPhoto && av === tempAvatar ? "active" : ""}" data-mgr-av="${av}">${av}</button>`).join("")}
+            </div>
+            <div style="display:flex; gap:0.4rem;">
+              <button type="button" class="small-btn" id="mgr-save-${prof.key}">💾 Enregistrer</button>
+              <button type="button" class="small-btn secondary" id="mgr-cancel-${prof.key}">Annuler</button>
+            </div>
+          `;
+
+          row.querySelectorAll("[data-mgr-av]").forEach(btn => {
+            btn.onclick = () => {
+              tempAvatar = btn.dataset.mgrAv;
+              tempPhoto = null;
+              row.querySelector(`#mgr-av-prev-${prof.key}`).innerHTML = renderAvatarHTML(tempAvatar, tempPhoto);
+              row.querySelectorAll("[data-mgr-av]").forEach(b => b.classList.toggle("active", b === btn));
+            };
+          });
+
+          row.querySelector(`#mgr-save-${prof.key}`).onclick = async () => {
+            const newName = document.getElementById(`mgr-name-${prof.key}`).value.trim() || prof.name;
+            await update(ref(db, `sharedPlayers/${prof.key}`), {
+              name: newName,
+              avatar: tempAvatar,
+              photoUrl: tempPhoto
+            });
+            editingProfileKey = null;
+            renderProfileManagerList();
+          };
+          row.querySelector(`#mgr-cancel-${prof.key}`).onclick = () => {
+            editingProfileKey = null;
+            renderProfileManagerList();
+          };
+        } else {
+          row.innerHTML = `
+            ${renderAvatarHTML(prof.avatar, prof.photoUrl)}
+            <div style="flex:1; text-align:left; font-weight:800; font-size:0.95rem;">${prof.name}</div>
+            <div style="display:flex; gap:0.35rem;">
+              <button type="button" class="small-btn secondary" data-edit-prof="${prof.key}" title="Modifier">✏️</button>
+              <button type="button" class="small-btn danger-btn" data-del-prof="${prof.key}" title="Supprimer">🗑️</button>
+            </div>
+          `;
+          row.querySelector(`[data-edit-prof="${prof.key}"]`).onclick = () => {
+            editingProfileKey = prof.key;
+            renderProfileManagerList();
+          };
+          row.querySelector(`[data-del-prof="${prof.key}"]`).onclick = async () => {
+            if (confirm(`Supprimer le profil "${prof.name}" ?`)) {
+              await remove(ref(db, `sharedPlayers/${prof.key}`));
+            }
+          };
+        }
+        listEl.appendChild(row);
       });
     }
 
+    function openProfileManager() {
+      editingProfileKey = null;
+      renderProfileManagerList();
+      document.getElementById("profile-manager-popup").classList.remove("hidden");
+    }
+    function closeProfileManager() {
+      editingProfileKey = null;
+      document.getElementById("profile-manager-popup").classList.add("hidden");
+    }
+    document.getElementById("btn-open-profile-manager-solo").onclick = openProfileManager;
+    document.getElementById("btn-open-profile-manager-join").onclick = openProfileManager;
+    document.getElementById("btn-close-profile-manager").onclick = closeProfileManager;
+    document.getElementById("btn-done-profile-manager").onclick = closeProfileManager;
+
     document.getElementById("input-name").addEventListener("input", renderSavedProfiles);
+    document.getElementById("solo-player-name").addEventListener("input", () => {
+      const typed = normalizePlayerKeyName(document.getElementById("solo-player-name").value);
+      const match = sharedPlayersCache.find(p => normalizePlayerKeyName(p.name) === typed);
+      if (match) {
+        soloSelectedAvatar = match.avatar || PRESET_AVATARS[0];
+        soloSelectedPhotoDataUrl = match.photoUrl || null;
+        updateSoloAvatarPreview();
+      }
+      renderSavedProfiles();
+    });
 
     onValue(ref(db, "sharedPlayers"), async (snap) => {
       const val = snap.val() || {};
@@ -1049,11 +1247,18 @@
         }
       }
       sharedPlayersCache = [...seen.values()];
-      renderSavedProfiles();
 
       const soloNameInp = document.getElementById("solo-player-name");
       if (soloNameInp && !soloNameInp.value.trim() && sharedPlayersCache.length) {
         soloNameInp.value = sharedPlayersCache[0].name;
+        soloSelectedAvatar = sharedPlayersCache[0].avatar || PRESET_AVATARS[0];
+        soloSelectedPhotoDataUrl = sharedPlayersCache[0].photoUrl || null;
+        updateSoloAvatarPreview();
+      }
+
+      renderSavedProfiles();
+      if (!document.getElementById("profile-manager-popup").classList.contains("hidden")) {
+        renderProfileManagerList();
       }
 
       if (duplicateKeys.length) {
@@ -2207,6 +2412,8 @@
 
     document.getElementById("btn-go-solo").onclick = () => {
       populateSoloPlaylistDropdown();
+      renderSavedProfiles();
+      updateSoloAvatarPreview();
       showView("soloSetup");
     };
     document.getElementById("btn-solo-back-home").onclick = () => showView("home");
@@ -2389,6 +2596,8 @@
 
     async function startSoloGame() {
       soloPlayerName = document.getElementById("solo-player-name").value.trim() || "Joueur Solo";
+      await savePlayerToHistory(soloPlayerName, soloSelectedAvatar, soloSelectedPhotoDataUrl);
+
       const chosenKey = document.getElementById("solo-select-playlist").value;
       if (chosenKey === "__DEFAULT__") {
         soloSourceTracks = [...DEFAULT_TRACKS];
@@ -2439,7 +2648,7 @@
             <span class="summary-icon">🎯</span>
             <div>
               <div class="summary-label">Joueur Solo</div>
-              <div class="summary-val">${soloPlayerName} — ${soloScore} pts</div>
+              <div class="summary-val">${renderAvatarHTML(soloSelectedAvatar, soloSelectedPhotoDataUrl)} <span style="vertical-align:middle;">${soloPlayerName} — ${soloScore} pts</span></div>
             </div>
           </div>
           <div class="summary-item">
