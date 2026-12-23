@@ -766,6 +766,16 @@
       <!-- Bibliothèque familiale partagée organisée par thème -->
       <div id="saved-playlists-section" style="margin-top:0.85rem;">
         <div style="font-size:0.85rem; font-weight:800; color:var(--accent); margin-bottom:0.4rem;">👨‍👩‍👧‍👦 Bibliothèque familiale par thème</div>
+
+        <div style="display:flex; gap:0.4rem; margin-bottom:0.55rem; flex-wrap:wrap;">
+          <button type="button" id="btn-host-mix-all" class="small-btn solo-btn" style="flex:1;">
+            🔀 Mix Aléatoire (Toutes)
+          </button>
+          <button type="button" id="btn-host-surprise" class="small-btn secondary" style="flex:1; border-color:var(--accent); color:var(--accent);">
+            🎲 Playlist Surprise (Ordi)
+          </button>
+        </div>
+
         <div id="theme-filter-bar" class="theme-filter-bar"></div>
         <div id="saved-playlists-list"></div>
       </div>
@@ -948,7 +958,6 @@
     import { initializeApp } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-app.js";
     import { getDatabase, ref, set, push, onValue, update, remove, get } from "https://www.gstatic.com/firebasejs/10.12.2/firebase-database.js";
 
-    // --- POP-UP D'AVERTISSEMENT À L'OUVERTURE ---
     const WELCOME_DISMISSED_KEY = "spotiquizz_welcome_dismissed_v1";
     if (!localStorage.getItem(WELCOME_DISMISSED_KEY)) {
       document.getElementById("welcome-popup").classList.remove("hidden");
@@ -960,7 +969,6 @@
       document.getElementById("welcome-popup").classList.add("hidden");
     };
 
-    // --- EFFETS SONORES (WEB AUDIO API) ---
     let audioCtx = null;
     function getAudioCtx() {
       if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
@@ -988,7 +996,6 @@
       fanfare: () => { [523, 659, 784, 1046].forEach((f, i) => setTimeout(() => playTone(f, 0.22, "triangle", 0.15), i * 120)); }
     };
 
-    // --- SERVICE WORKER PWA ---
     if ("serviceWorker" in navigator) {
       navigator.serviceWorker.register("sw.js").catch(() => {});
     }
@@ -1006,7 +1013,6 @@
       document.getElementById("btn-install-pwa").classList.add("hidden");
     };
 
-    // --- FIREBASE & SPOTIFY CONFIG ---
     const firebaseConfig = {
       apiKey: "AIzaSyBFRtr6HFCucGNH2brMafUr6m2LGfHsmE0",
       authDomain: "spotiquizz-5a325.firebaseapp.com",
@@ -1035,7 +1041,6 @@
       });
     }
 
-    // --- COMPRESSION PHOTO 128x128 ---
     function resizeImageToDataUrl(file, callback) {
       if (!file) return;
       const reader = new FileReader();
@@ -1058,7 +1063,6 @@
       reader.readAsDataURL(file);
     }
 
-    // --- AVATARS & HISTORIQUE FAMILIAL DES JOUEURS (/sharedPlayers) ---
     const PRESET_AVATARS = ["😎", "🦊", "🎸", "🎧", "🦄", "🐉", "🚀", "👑", "🐱", "🕹️"];
     let selectedAvatar = PRESET_AVATARS[0];
     let selectedPhotoDataUrl = null;
@@ -1352,7 +1356,6 @@
       } catch (e) {}
     }
 
-    // --- BIBLIOTHÈQUE FAMILIALE PARTAGÉE PAR THÈME (/sharedPlaylists) ---
     const DEFAULT_TRACKS = [
       { title: "Blinding Lights", artist: "The Weeknd", uri: null, cover: null, durationMs: null },
       { title: "Get Lucky", artist: "Daft Punk", uri: null, cover: null, durationMs: null },
@@ -1480,7 +1483,31 @@
       return selVal || "Famille";
     }
 
-    // Tirage exact de `count` manches sans doublon consécutif
+    function getAllFamilyTracks() {
+      const seen = new Set();
+      const merged = [];
+      sharedPlaylistsCache.forEach((pl) => {
+        const tracks = Array.isArray(pl.tracks) ? pl.tracks : [];
+        tracks.forEach((t) => {
+          if (!t || !t.title || !t.artist) return;
+          const key = `${t.title.trim().toLowerCase()}|${t.artist.trim().toLowerCase()}`;
+          if (!seen.has(key)) {
+            seen.add(key);
+            merged.push(t);
+          }
+        });
+      });
+      return merged;
+    }
+
+    function pickRandomFamilyPlaylist() {
+      const valid = sharedPlaylistsCache.filter(
+        (pl) => Array.isArray(pl.tracks) && pl.tracks.length >= 4
+      );
+      if (!valid.length) return null;
+      return valid[Math.floor(Math.random() * valid.length)];
+    }
+
     function buildRoundTrackList(sourceTracks, count) {
       if (!Array.isArray(sourceTracks) || sourceTracks.length === 0) return [];
       const target = Math.max(1, parseInt(count, 10) || 1);
@@ -1497,6 +1524,7 @@
       return list;
     }
 
+    let hostGameMode = "normal";
     let playlistTracks = [...DEFAULT_TRACKS];
     let activePlaylistKey = null;
     let activePlaylistLabel = "Démo par défaut";
@@ -1524,6 +1552,7 @@
     let roundRevealed = false;
 
     function selectPlaylistForGame(name, tracks, key = null) {
+      if (key !== null) hostGameMode = "normal";
       playlistTracks = tracks;
       activePlaylistLabel = name;
       activePlaylistKey = key;
@@ -1534,6 +1563,33 @@
       renderPreviewBox(tracks);
       renderSharedPlaylists();
     }
+
+    document.getElementById("btn-host-mix-all").onclick = () => {
+      const allTracks = getAllFamilyTracks();
+      if (allTracks.length < 4) {
+        return alert("Il faut au moins 4 titres dans la bibliothèque familiale pour le Mix Aléatoire.");
+      }
+      hostGameMode = "mix_all";
+      selectPlaylistForGame("🔀 Mix Aléatoire (Toutes)", allTracks, null);
+    };
+
+    document.getElementById("btn-host-surprise").onclick = () => {
+      const valid = sharedPlaylistsCache.filter(
+        (pl) => Array.isArray(pl.tracks) && pl.tracks.length >= 4
+      );
+      if (!valid.length) {
+        return alert("Aucune playlist familiale disponible pour le mode Surprise.");
+      }
+      hostGameMode = "surprise";
+      activePlaylistKey = null;
+      activePlaylistLabel = "🎲 Playlist Surprise (Ordi)";
+      updateQuizNameBadges(activePlaylistLabel);
+      const infoEl = document.getElementById("playlist-info");
+      infoEl.textContent = "🎲 L'ordinateur choisira une playlist au hasard au lancement !";
+      infoEl.style.color = "var(--accent)";
+      renderPreviewBox(null);
+      renderSharedPlaylists();
+    };
 
     function renderPreviewBox(tracks) {
       const box = document.getElementById("playlist-preview");
@@ -1619,7 +1675,7 @@
 
         items.forEach((pl) => {
           const tracks = Array.isArray(pl.tracks) ? pl.tracks : [];
-          const isActive = activePlaylistKey === pl.key || (activePlaylistLabel === pl.name && playlistTracks.length === tracks.length);
+          const isActive = hostGameMode === "normal" && (activePlaylistKey === pl.key || (activePlaylistLabel === pl.name && playlistTracks.length === tracks.length));
           const authorTxt = pl.addedBy ? ` • par ${pl.addedBy}` : "";
           const playCount = pl.playCount || 0;
           const playedTxt = playCount > 0
@@ -1726,7 +1782,14 @@
       const sel = document.getElementById("solo-select-playlist");
       if (!sel) return;
       const prev = sel.value;
-      sel.innerHTML = `<option value="__DEFAULT__">🎵 Démo par défaut (${DEFAULT_TRACKS.length} titres)</option>`;
+      const allTracksCount = getAllFamilyTracks().length;
+
+      sel.innerHTML = `
+        <option value="__MIX_ALL__">🔀 Mix Aléatoire — Toutes les playlists (${allTracksCount} titres)</option>
+        <option value="__SURPRISE__">🎲 Playlist Surprise (choisie par l'ordi)</option>
+        <option value="__DEFAULT__">🎵 Démo par défaut (${DEFAULT_TRACKS.length} titres)</option>
+      `;
+
       sharedPlaylistsCache.forEach((pl) => {
         const tracks = Array.isArray(pl.tracks) ? pl.tracks : [];
         if (tracks.length < 4) return;
@@ -1736,9 +1799,10 @@
         opt.textContent = `${getThemeIcon(th)} ${pl.name} (${tracks.length} titres)`;
         sel.appendChild(opt);
       });
-      if (prev && [...sel.options].some(o => o.value === prev)) {
+
+      if (prev && [...sel.options].some((o) => o.value === prev)) {
         sel.value = prev;
-      } else if (activePlaylistKey && [...sel.options].some(o => o.value === activePlaylistKey)) {
+      } else if (activePlaylistKey && [...sel.options].some((o) => o.value === activePlaylistKey)) {
         sel.value = activePlaylistKey;
       }
       updateSoloPlaylistMeta();
@@ -1748,11 +1812,20 @@
       const sel = document.getElementById("solo-select-playlist");
       const metaEl = document.getElementById("solo-playlist-meta");
       if (!sel || !metaEl) return;
+
+      if (sel.value === "__MIX_ALL__") {
+        metaEl.textContent = `Mélange les ${getAllFamilyTracks().length} titres uniques de toute la bibliothèque.`;
+        return;
+      }
+      if (sel.value === "__SURPRISE__") {
+        metaEl.textContent = "L'ordinateur choisit une playlist au hasard au lancement de la partie.";
+        return;
+      }
       if (sel.value === "__DEFAULT__") {
         metaEl.textContent = "Mode quiz sans audio Spotify (ou audio si connecté).";
         return;
       }
-      const pl = sharedPlaylistsCache.find(item => item.key === sel.value);
+      const pl = sharedPlaylistsCache.find((item) => item.key === sel.value);
       if (!pl) { metaEl.textContent = ""; return; }
       const recTxt = (pl.recordScore || 0) > 0
         ? ` • 🏆 Record : ${pl.recordScore} pts (${pl.recordHolder || "?"})`
@@ -1783,7 +1856,6 @@
       populateSoloPlaylistDropdown();
     });
 
-    // --- HISTORIQUE DES 5 DERNIÈRES PARTIES (/gameHistory) ---
     function formatHistoryDate(ts) {
       if (!ts) return "";
       return new Date(ts).toLocaleDateString("fr-FR", {
@@ -1864,7 +1936,6 @@
       populateThemeSelector(theme);
     };
 
-    // --- PURGE AUTOMATIQUE DES ANCIENS SALONS ---
     async function purgeStaleRooms(keepRoomId = null) {
       try {
         const snap = await get(ref(db, "rooms"));
@@ -1886,7 +1957,6 @@
       } catch (e) {}
     }
 
-    // --- POP-UP RÉSULTAT JOUEUR & MESSAGES DE SÉRIE ---
     const GOOD_STREAK_MSGS = {
       3: "T'as l'ouïe fine !",
       6: "Dieu te parle !",
@@ -1945,7 +2015,6 @@
     };
     document.getElementById("btn-close-popup").onclick = hideResultPopup;
 
-    // --- RÉSUMÉ DE FIN DE PARTIE ---
     function buildSummaryHTML(playersObj) {
       const players = Object.values(playersObj || {});
       if (!players.length) return "<p class='status'>Aucun joueur.</p>";
@@ -1986,7 +2055,6 @@
       `;
     }
 
-    // --- AUTHENTIFICATION & REFRESH TOKEN SPOTIFY PKCE ---
     function generateRandomString(length) {
       const chars = "ABCDEFGHIJKLMNOPQRSTUVWXYZabcdefghijklmnopqrstuvwxyz0123456789";
       return Array.from(crypto.getRandomValues(new Uint8Array(length)), x => chars[x % chars.length]).join("");
@@ -2081,7 +2149,6 @@
       } catch (e) {}
     }
 
-    // --- MENU DÉROULANT PLAYLISTS EXISTANTES ---
     async function populatePlaylistDropdown() {
       const select = document.getElementById("select-existing-playlist");
       if (!select) return;
@@ -2167,7 +2234,6 @@
       }
     };
 
-    // --- COMPTE À REBOURS SYNCHRONISÉ ---
     function startCountdownInterval() {
       clearInterval(countdownInterval);
       const timerEl = document.getElementById("host-timer");
@@ -2185,7 +2251,6 @@
       }, 1000);
     }
 
-    // --- MINI LECTEUR SPOTIFY CONNECT (SYNCHRONISÉ HÔTE & SOLO) ---
     async function fetchSpotifyDevices() {
       if (!spotifyToken) return;
       const selects = [
@@ -2350,7 +2415,6 @@
       populatePlaylistDropdown();
     }
 
-    // --- CHARGEMENT PAGINÉ PLAYLIST & TITRES LIKÉS ---
     async function loadAllPages(initialUrl, isLiked = false, defaultName = "Playlist importée") {
       const infoEl = document.getElementById("playlist-info");
       const saveBtn = document.getElementById("btn-save-playlist");
@@ -2388,6 +2452,7 @@
         pendingLoadedTracks = loaded;
         playlistTracks = loaded;
         activePlaylistKey = null;
+        hostGameMode = "normal";
 
         const nameInput = document.getElementById("input-playlist-name");
         if (!nameInput.value.trim()) {
@@ -2507,7 +2572,6 @@
       }, 1500);
     }
 
-    // --- LOGIQUE DU JEU ---
     const views = {
       home: document.getElementById("view-home"),
       soloSetup: document.getElementById("view-solo-setup"),
@@ -2559,7 +2623,6 @@
     };
     document.getElementById("btn-create").onclick = createHostRoom;
 
-    // --- MODE SOLO ---
     let soloSourceTracks = [...DEFAULT_TRACKS];
     let soloTracks = [];
     let soloIndex = 0;
@@ -2841,7 +2904,23 @@
       savePlayerToHistory(soloPlayerName, soloSelectedAvatar, soloSelectedPhotoDataUrl);
 
       const chosenKey = document.getElementById("solo-select-playlist").value;
-      if (chosenKey === "__DEFAULT__") {
+      if (chosenKey === "__MIX_ALL__") {
+        const allTracks = getAllFamilyTracks();
+        if (allTracks.length < 4) {
+          return alert("Il faut au moins 4 titres dans la bibliothèque familiale pour le Mix Aléatoire.");
+        }
+        soloSourceTracks = allTracks;
+        activePlaylistKey = null;
+        activePlaylistLabel = "🔀 Mix Aléatoire (Toutes)";
+      } else if (chosenKey === "__SURPRISE__") {
+        const picked = pickRandomFamilyPlaylist();
+        if (!picked) {
+          return alert("Aucune playlist familiale disponible pour le mode Surprise.");
+        }
+        soloSourceTracks = picked.tracks;
+        activePlaylistKey = picked.key;
+        activePlaylistLabel = `🎲 ${picked.name} (Surprise)`;
+      } else if (chosenKey === "__DEFAULT__") {
         soloSourceTracks = [...DEFAULT_TRACKS];
         activePlaylistKey = null;
         activePlaylistLabel = "Démo par défaut";
@@ -3040,6 +3119,23 @@
       const requestedRounds = parseInt(document.getElementById("select-rounds").value, 10) || 20;
       roundDuration = parseInt(document.getElementById("select-duration").value, 10) || 20;
       startMode = document.getElementById("select-start-mode").value || "random";
+
+      if (hostGameMode === "mix_all") {
+        const allTracks = getAllFamilyTracks();
+        if (allTracks.length >= 4) {
+          playlistTracks = allTracks;
+          activePlaylistKey = null;
+          activePlaylistLabel = "🔀 Mix Aléatoire (Toutes)";
+        }
+      } else if (hostGameMode === "surprise") {
+        const picked = pickRandomFamilyPlaylist();
+        if (picked) {
+          playlistTracks = picked.tracks;
+          activePlaylistKey = picked.key;
+          activePlaylistLabel = `🎲 ${picked.name} (Surprise)`;
+        }
+      }
+
       gameTracks = buildRoundTrackList(playlistTracks, requestedRounds);
       roundIndex = 0;
       updateQuizNameBadges(activePlaylistLabel);
@@ -3161,7 +3257,6 @@
       }
     };
 
-    // --- JOUEUR : ABANDON & RETOUR ---
     async function leavePlayerGame() {
       clearInterval(playerTimerInterval);
       soloPopupCallback = null;
@@ -3195,7 +3290,6 @@
     };
     document.getElementById("btn-player-home").onclick = leavePlayerGame;
 
-    // --- JOUEUR ---
     document.getElementById("btn-join").onclick = async () => {
       const code = document.getElementById("input-code").value.trim().toUpperCase();
       const name = document.getElementById("input-name").value.trim();
