@@ -1480,6 +1480,23 @@
       return selVal || "Famille";
     }
 
+    // Tirage exact de `count` manches sans doublon consécutif
+    function buildRoundTrackList(sourceTracks, count) {
+      if (!Array.isArray(sourceTracks) || sourceTracks.length === 0) return [];
+      const target = Math.max(1, parseInt(count, 10) || 1);
+      const list = [];
+      let prevIdx = -1;
+      for (let i = 0; i < target; i++) {
+        let idx = Math.floor(Math.random() * sourceTracks.length);
+        if (sourceTracks.length > 1 && idx === prevIdx) {
+          idx = (idx + 1 + Math.floor(Math.random() * (sourceTracks.length - 1))) % sourceTracks.length;
+        }
+        prevIdx = idx;
+        list.push(sourceTracks[idx]);
+      }
+      return list;
+    }
+
     let playlistTracks = [...DEFAULT_TRACKS];
     let activePlaylistKey = null;
     let activePlaylistLabel = "Démo par défaut";
@@ -2842,8 +2859,7 @@
       soloDuration = parseInt(document.getElementById("solo-duration").value, 10) || 20;
       soloStartMode = document.getElementById("solo-start-mode").value || "random";
 
-      const maxRounds = Math.min(requestedRounds, soloSourceTracks.length);
-      soloTracks = [...soloSourceTracks].sort(() => Math.random() - 0.5).slice(0, maxRounds);
+      soloTracks = buildRoundTrackList(soloSourceTracks, requestedRounds);
       soloIndex = 0;
       soloScore = 0;
       soloGoodStreak = 0;
@@ -3024,8 +3040,7 @@
       const requestedRounds = parseInt(document.getElementById("select-rounds").value, 10) || 20;
       roundDuration = parseInt(document.getElementById("select-duration").value, 10) || 20;
       startMode = document.getElementById("select-start-mode").value || "random";
-      const maxRounds = Math.min(requestedRounds, playlistTracks.length);
-      gameTracks = [...playlistTracks].sort(() => Math.random() - 0.5).slice(0, maxRounds);
+      gameTracks = buildRoundTrackList(playlistTracks, requestedRounds);
       roundIndex = 0;
       updateQuizNameBadges(activePlaylistLabel);
       showView("hostGame");
