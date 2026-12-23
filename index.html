@@ -458,6 +458,17 @@
       font-size: 0.85rem;
       font-weight: 800;
     }
+    .quiz-banner-name {
+      margin: 0.4rem auto 0.25rem;
+      padding: 0.35rem 0.85rem;
+      border-radius: 12px;
+      background: rgba(129, 140, 248, 0.15);
+      border: 1px solid rgba(129, 140, 248, 0.35);
+      color: #e0e7ff;
+      font-size: 0.9rem;
+      font-weight: 800;
+      display: inline-block;
+    }
     .track-reveal {
       background: rgba(34, 197, 94, 0.12);
       padding: 1rem;
@@ -684,13 +695,14 @@
 
   <!-- 1C. MODE SOLO : JEU EN COURS -->
   <div id="view-solo-game" class="card hidden">
-    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; margin-bottom:0.5rem;">
+    <div style="display:flex; justify-content:space-between; align-items:center; gap:0.4rem; margin-bottom:0.35rem;">
       <span class="round-pill" id="solo-round-indicator">Manche 1 / 10</span>
       <div style="display:flex; align-items:center; gap:0.4rem;">
         <span class="round-pill" style="margin:0;" id="solo-score-badge">0 pts</span>
         <button type="button" id="btn-solo-quit" class="small-btn danger-btn">🏳️ Quitter</button>
       </div>
     </div>
+    <div><span id="solo-quiz-name-badge" class="quiz-banner-name">🎧 Quizz : Démo par défaut</span></div>
 
     <h3 style="margin:0.35rem 0 0.2rem;">Quel est ce morceau ?</h3>
     <div style="display:flex; justify-content:center; align-items:center; gap:0.5rem; flex-wrap:wrap;">
@@ -714,6 +726,7 @@
   <!-- 1D. MODE SOLO : FIN DE PARTIE -->
   <div id="view-solo-end" class="card hidden">
     <h1>🎯 Partie Solo terminée !</h1>
+    <div style="margin-bottom:0.35rem;"><span id="solo-end-quiz-name" class="quiz-banner-name">🎧 Quizz : Démo par défaut</span></div>
     <h2 id="solo-final-score" style="color:var(--accent); font-size:1.6rem; margin:0.35rem 0 0.75rem;">0 pts</h2>
     <div id="solo-summary" class="summary-box"></div>
     <button id="btn-solo-replay" class="solo-btn">🔁 Rejouer cette playlist</button>
@@ -829,6 +842,7 @@
   <!-- 3. HÔTE : PARTIE EN COURS -->
   <div id="view-host-game" class="card hidden">
     <span class="round-pill" id="host-round-indicator">Manche 1 / 20</span>
+    <div><span id="host-quiz-name-badge" class="quiz-banner-name">🎧 Quizz : Démo par défaut</span></div>
     <h2 id="host-status-title" style="margin-top:0.5rem;">🎵 Écoutez l'extrait...</h2>
     <p class="status" id="host-answer-progress">0 / 0 joueur(s) ont répondu</p>
     <ul id="host-game-players" class="players-list"></ul>
@@ -906,6 +920,7 @@
 
     <div id="player-quiz" class="hidden">
       <span class="round-pill" id="player-round-indicator">Manche 1</span>
+      <div><span id="player-quiz-name-badge" class="quiz-banner-name">🎧 Quizz</span></div>
       <h3 style="margin:0.4rem 0 0.25rem;">Quel est ce morceau ?</h3>
       <div class="timer-wrapper"><div id="player-timer-bar" class="timer-bar"></div></div>
       <div id="choices-container" class="choices-grid"></div>
@@ -922,6 +937,7 @@
   <!-- 6. PODIUM FINAL (HÔTE) -->
   <div id="view-podium" class="card hidden">
     <h1>🏆 Podium Final</h1>
+    <div style="margin-bottom:0.35rem;"><span id="podium-quiz-name-badge" class="quiz-banner-name">🎧 Quizz</span></div>
     <div id="host-summary" class="summary-box"></div>
     <ul id="final-scoreboard" class="scoreboard"></ul>
     <button id="btn-play-again">🔁 Rejouer avec les mêmes joueurs</button>
@@ -1009,6 +1025,14 @@
 
     function normalizePlayerKeyName(name) {
       return (name || "").trim().toLowerCase();
+    }
+
+    function updateQuizNameBadges(label) {
+      const text = `🎧 Quizz : ${label || "Démo par défaut"}`;
+      ["host-quiz-name-badge", "solo-quiz-name-badge", "solo-end-quiz-name", "player-quiz-name-badge", "podium-quiz-name-badge"].forEach((id) => {
+        const el = document.getElementById(id);
+        if (el) el.textContent = text;
+      });
     }
 
     // --- COMPRESSION PHOTO 128x128 ---
@@ -1486,6 +1510,7 @@
       playlistTracks = tracks;
       activePlaylistLabel = name;
       activePlaylistKey = key;
+      updateQuizNameBadges(activePlaylistLabel);
       const infoEl = document.getElementById("playlist-info");
       infoEl.textContent = `✅ Playlist active : "${name}" (${tracks.length} titres)`;
       infoEl.style.color = "var(--success)";
@@ -1632,7 +1657,10 @@
                 ? (editCust.value.trim() || "Famille")
                 : (editSel.value || "Famille");
               await update(ref(db, `sharedPlaylists/${pl.key}`), { name: newName, theme: newTheme });
-              if (activePlaylistKey === pl.key) activePlaylistLabel = newName;
+              if (activePlaylistKey === pl.key) {
+                activePlaylistLabel = newName;
+                updateQuizNameBadges(activePlaylistLabel);
+              }
               editingPlaylistKey = null;
             };
             row.querySelector(`#cancel-edit-${pl.key}`).onclick = () => {
@@ -1665,6 +1693,7 @@
                 activePlaylistKey = null;
                 activePlaylistLabel = "Démo par défaut";
                 playlistTracks = [...DEFAULT_TRACKS];
+                updateQuizNameBadges(activePlaylistLabel);
               }
             };
           }
@@ -1730,6 +1759,7 @@
           activePlaylistKey = first.key;
         }
       }
+      updateQuizNameBadges(activePlaylistLabel);
       populateThemeSelector();
       renderSharedPlaylists();
       populatePlaylistDropdown();
@@ -2202,7 +2232,6 @@
       if (gameBtn) gameBtn.textContent = txt;
     }
 
-    // Reprise sécurisée : force le bon URI si Spotify est encore bloqué sur l'ancien morceau
     async function resumeCurrentTrackSafely(targetDevice) {
       if (!targetDevice || !spotifyToken) return;
       if (currentTrackPlaying?.uri) {
@@ -2349,6 +2378,7 @@
         }
         populateThemeSelector("Famille");
         activePlaylistLabel = nameInput.value.trim();
+        updateQuizNameBadges(activePlaylistLabel);
 
         infoEl.textContent = `✅ Vérifiée : ${loaded.length} titres prêts ! Nomme-la, choisis un thème et sauvegarde.`;
         infoEl.style.color = "var(--success)";
@@ -2436,7 +2466,6 @@
       isAudioPaused = false;
       updatePlayPauseUI();
 
-      // Vérification de secours en local ET à distance si le stream plante ou reste sur l'ancien titre
       setTimeout(async () => {
         if (isAudioPaused || soloPaused || roundRevealed || soloAnswered) return;
         if (currentTrackPlaying?.uri !== track.uri) return;
@@ -2581,6 +2610,7 @@
       pauseSoloAudioIfPlaying();
       sfx.fanfare();
 
+      updateQuizNameBadges(activePlaylistLabel);
       const avgSpeed = soloCorrectCount > 0 ? (soloTotalReaction / soloCorrectCount).toFixed(1) : null;
       document.getElementById("solo-final-score").textContent = `${soloScore} pts`;
       document.getElementById("solo-summary").innerHTML = `
@@ -2675,6 +2705,7 @@
     async function launchSoloRound() {
       soloAnswered = false;
       soloPaused = false;
+      updateQuizNameBadges(activePlaylistLabel);
       const pauseBtn = document.getElementById("btn-solo-pause");
       const hasAudio = Boolean(spotifyToken && (selectedDeviceId || spotifyDeviceId));
       pauseBtn.classList.toggle("hidden", !hasAudio);
@@ -2805,6 +2836,7 @@
           activePlaylistLabel = pl.name;
         }
       }
+      updateQuizNameBadges(activePlaylistLabel);
 
       const requestedRounds = parseInt(document.getElementById("solo-rounds").value, 10) || 10;
       soloDuration = parseInt(document.getElementById("solo-duration").value, 10) || 20;
@@ -2856,11 +2888,12 @@
     async function createHostRoom() {
       currentRoom = generateCode();
       await purgeStaleRooms(currentRoom);
-      await set(ref(db, `rooms/${currentRoom}`), { state: "waiting", createdAt: Date.now(), players: {} });
+      await set(ref(db, `rooms/${currentRoom}`), { state: "waiting", quizName: activePlaylistLabel, createdAt: Date.now(), players: {} });
       document.getElementById("host-room-code").textContent = currentRoom;
       document.getElementById("qrcode").innerHTML = "";
       new QRCode(document.getElementById("qrcode"), { text: `${REDIRECT_URI}?room=${currentRoom}`, width: 160, height: 160 });
 
+      updateQuizNameBadges(activePlaylistLabel);
       populateThemeSelector();
       renderSharedPlaylists();
       populatePlaylistDropdown();
@@ -2947,6 +2980,7 @@
 
     async function launchRound() {
       roundRevealed = false;
+      updateQuizNameBadges(activePlaylistLabel);
       const track = gameTracks[roundIndex];
       const choices = generateQuizChoices(track, playlistTracks);
       const correctIndex = choices.findIndex(c => c.isCorrect);
@@ -2973,6 +3007,7 @@
 
       await update(ref(db, `rooms/${currentRoom}`), {
         state: "playing",
+        quizName: activePlaylistLabel,
         currentRound: {
           roundNumber: roundIndex + 1,
           duration: roundDuration,
@@ -2992,6 +3027,7 @@
       const maxRounds = Math.min(requestedRounds, playlistTracks.length);
       gameTracks = [...playlistTracks].sort(() => Math.random() - 0.5).slice(0, maxRounds);
       roundIndex = 0;
+      updateQuizNameBadges(activePlaylistLabel);
       showView("hostGame");
       await launchRound();
     }
@@ -3081,6 +3117,7 @@
       roundIndex++;
       if (roundIndex >= gameTracks.length) {
         sfx.fanfare();
+        updateQuizNameBadges(activePlaylistLabel);
         document.getElementById("host-summary").innerHTML = buildSummaryHTML(latestPlayers);
         renderScoreboard("final-scoreboard", Object.values(latestPlayers));
         showView("podium");
@@ -3098,6 +3135,7 @@
       roundIndex++;
       if (roundIndex >= gameTracks.length) {
         sfx.fanfare();
+        updateQuizNameBadges(activePlaylistLabel);
         document.getElementById("host-summary").innerHTML = buildSummaryHTML(latestPlayers);
         renderScoreboard("final-scoreboard", Object.values(latestPlayers));
         showView("podium");
@@ -3203,6 +3241,9 @@
         if (!currentRoom || !playerId) return;
         const roomData = snapshot.val();
         if (!roomData) return;
+        if (roomData.quizName) {
+          document.getElementById("player-quiz-name-badge").textContent = `🎧 Quizz : ${roomData.quizName}`;
+        }
         if (roomData.state === "playing" && roomData.currentRound) {
           document.getElementById("player-waiting").classList.add("hidden");
           document.getElementById("player-finished").classList.add("hidden");
