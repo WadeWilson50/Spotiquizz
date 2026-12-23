@@ -693,9 +693,10 @@
     </div>
 
     <h3 style="margin:0.35rem 0 0.2rem;">Quel est ce morceau ?</h3>
-    <div style="display:flex; justify-content:center; align-items:center; gap:0.75rem;">
+    <div style="display:flex; justify-content:center; align-items:center; gap:0.5rem; flex-wrap:wrap;">
       <span id="solo-timer-text" style="font-size:1.3rem; font-weight:900; color:var(--accent);">⏱️ 20s</span>
       <button type="button" id="btn-solo-pause" class="small-btn secondary hidden">⏸️ Pause</button>
+      <button type="button" id="btn-solo-skip-no-sound" class="small-btn secondary">⏭️ Pas de son (Suivante)</button>
     </div>
     <div class="timer-wrapper"><div id="solo-timer-bar" class="timer-bar"></div></div>
 
@@ -836,7 +837,8 @@
     <div class="timer-wrapper"><div id="host-timer-bar" class="timer-bar"></div></div>
 
     <div style="display:flex; gap:0.5rem; margin:0.65rem 0;">
-      <button id="btn-pause-audio" class="secondary" style="margin:0;">⏸️ Pause</button>
+      <button id="btn-pause-audio" class="secondary" style="margin:0; flex:1;">⏸️ Pause</button>
+      <button id="btn-skip-no-sound" class="secondary" style="margin:0; flex:1;">⏭️ Pas de son (Suivante)</button>
     </div>
 
     <div id="host-reveal-box" class="track-reveal hidden">
@@ -2389,8 +2391,12 @@
 
     function getSnippetStartMs(track, durationSec, mode) {
       if (mode === "beginning") return 0;
-      if (mode === "fixed") return 45000;
-      const snippetMs = (durationSec + 5) * 1000;
+      const snippetMs = (durationSec + 3) * 1000;
+      if (track.durationMs && track.durationMs < snippetMs + 10000) return 0;
+      if (mode === "fixed") {
+        if (track.durationMs && track.durationMs <= 45000 + snippetMs) return 0;
+        return 45000;
+      }
       if (track.durationMs && track.durationMs > snippetMs + 15000) {
         const minStart = Math.round(track.durationMs * 0.2);
         const maxStart = Math.min(Math.round(track.durationMs * 0.65), track.durationMs - snippetMs);
@@ -2398,7 +2404,7 @@
           return Math.floor(minStart + Math.random() * (maxStart - minStart));
         }
       }
-      return Math.floor(20000 + Math.random() * 55000);
+      return Math.floor(15000 + Math.random() * 40000);
     }
 
     async function playSpotifySnippet(track) {
@@ -2418,11 +2424,14 @@
         await new Promise(r => setTimeout(r, 400));
       }
 
-      await spotifyFetch(`https://api.spotify.com/v1/me/player/play?device_id=${targetDevice}`, {
+      const playRes = await spotifyFetch(`https://api.spotify.com/v1/me/player/play?device_id=${targetDevice}`, {
         method: "PUT",
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ uris: [track.uri], position_ms: positionMs })
       });
+      if (!playRes.ok && playRes.status !== 204) {
+        console.warn("Erreur lecture Spotify :", playRes.status, track.title, track.uri);
+      }
 
       isAudioPaused = false;
       updatePlayPauseUI();
@@ -2439,16 +2448,17 @@
           const stuck = !state?.is_playing || (state?.progress_ms || 0) <= 50;
 
           if (wrongTrack || stuck) {
+            const fallbackPos = wrongTrack ? positionMs : 0;
             await spotifyFetch(`https://api.spotify.com/v1/me/player/pause?device_id=${targetDevice}`, { method: "PUT" }).catch(() => {});
             await new Promise(r => setTimeout(r, 250));
             await spotifyFetch(`https://api.spotify.com/v1/me/player/play?device_id=${targetDevice}`, {
               method: "PUT",
               headers: { "Content-Type": "application/json" },
-              body: JSON.stringify({ uris: [track.uri], position_ms: positionMs })
+              body: JSON.stringify({ uris: [track.uri], position_ms: fallbackPos })
             });
           }
         } catch (e) {}
-      }, 1200);
+      }, 1500);
     }
 
     // --- LOGIQUE DU JEU ---
@@ -2770,6 +2780,14 @@
       }
     };
 
+    document.getElementById("btn-solo-skip-no-sound").onclick = () => {
+      stopSoloTimers();
+      soloAnswered = true;
+      soloPopupCallback = null;
+      document.getElementById("result-popup").classList.add("hidden");
+      advanceSoloRound();
+    };
+
     async function startSoloGame() {
       soloPlayerName = document.getElementById("solo-player-name").value.trim() || "Joueur Solo";
       savePlayerToHistory(soloPlayerName, soloSelectedAvatar, soloSelectedPhotoDataUrl);
@@ -3060,6 +3078,23 @@
     document.getElementById("btn-next-round").onclick = async () => {
       clearTimeout(autoNextTimer);
       clearInterval(countdownInterval);
+      roundIndex++;
+      if (roundIndex >= gameTracks.length) {
+        sfx.fanfare();
+        document.getElementById("host-summary").innerHTML = buildSummaryHTML(latestPlayers);
+        renderScoreboard("final-scoreboard", Object.values(latestPlayers));
+        showView("podium");
+        update(ref(db, `rooms/${currentRoom}`), { state: "finished" }).catch(() => {});
+        updatePlaylistStats(latestPlayers).catch(() => {});
+      } else {
+        await launchRound();
+      }
+    };
+
+    document.getElementById("btn-skip-no-sound").onclick = async () => {
+      clearTimeout(autoNextTimer);
+      clearInterval(countdownInterval);
+      roundRevealed = true;
       roundIndex++;
       if (roundIndex >= gameTracks.length) {
         sfx.fanfare();
