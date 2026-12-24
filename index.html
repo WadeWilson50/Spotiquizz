@@ -671,8 +671,10 @@
         <label for="solo-start-mode">Démarrage de l'extrait</label>
         <select id="solo-start-mode">
           <option value="random" selected>🎲 Aléatoire (recommandé)</option>
-          <option value="beginning">⏮️ Début du morceau (0 s)</option>
+          <option value="start10">⏱️ À 10 secondes</option>
+          <option value="start20">⏱️ À 20 secondes</option>
           <option value="fixed">⏱️ Fixe à 45 secondes</option>
+          <option value="end30">🔥 Difficile (30 s avant la fin)</option>
         </select>
       </div>
     </div>
@@ -834,8 +836,10 @@
         <label for="select-start-mode">Démarrage de l'extrait</label>
         <select id="select-start-mode">
           <option value="random" selected>🎲 Aléatoire (recommandé)</option>
-          <option value="beginning">⏮️ Début du morceau (0 s)</option>
+          <option value="start10">⏱️ À 10 secondes</option>
+          <option value="start20">⏱️ À 20 secondes</option>
           <option value="fixed">⏱️ Fixe à 45 secondes</option>
+          <option value="end30">🔥 Difficile (30 s avant la fin)</option>
         </select>
       </div>
     </div>
@@ -2525,7 +2529,14 @@
     };
 
     function getSnippetStartMs(track, durationSec, mode) {
-      if (mode === "beginning") return 0;
+      if (mode === "start10") return 10000;
+      if (mode === "start20") return 20000;
+      if (mode === "end30") {
+        if (track.durationMs && track.durationMs > 30000) {
+          return track.durationMs - 30000;
+        }
+        return 0;
+      }
       const snippetMs = (durationSec + 3) * 1000;
       if (track.durationMs && track.durationMs < snippetMs + 10000) return 0;
       if (mode === "fixed") {
