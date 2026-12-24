@@ -509,6 +509,75 @@
     .summary-label { font-size: 0.78rem; color: var(--muted); text-transform: uppercase; font-weight: 800; letter-spacing: 0.04em; }
     .summary-val { font-size: 1rem; font-weight: 800; color: var(--text); }
 
+    /* Onglets Accueil (Historique / Classement) */
+    .home-tabs {
+      display: flex;
+      gap: 0.45rem;
+      margin-bottom: 0.65rem;
+    }
+    .home-tab-btn {
+      flex: 1;
+      margin-top: 0;
+      padding: 0.48rem 0.65rem;
+      border-radius: 10px;
+      font-size: 0.82rem;
+      font-weight: 800;
+      background: rgba(30, 41, 59, 0.85);
+      color: var(--muted);
+      border: 1px solid rgba(148, 163, 184, 0.18);
+      box-shadow: none;
+    }
+    .home-tab-btn.active {
+      background: rgba(56, 189, 248, 0.18);
+      color: var(--accent);
+      border-color: var(--accent);
+    }
+    .leaderboard-item {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 0.6rem;
+      background: rgba(15, 23, 42, 0.78);
+      border: 1px solid rgba(148, 163, 184, 0.16);
+      border-radius: 12px;
+      padding: 0.55rem 0.75rem;
+      margin-bottom: 0.45rem;
+    }
+    .leaderboard-item:last-child { margin-bottom: 0; }
+    .leaderboard-item.first-place {
+      background: linear-gradient(135deg, rgba(245, 158, 11, 0.18), rgba(234, 179, 8, 0.08));
+      border-color: rgba(251, 191, 36, 0.6);
+      box-shadow: 0 0 18px rgba(245, 158, 11, 0.18);
+    }
+    .rank-badge {
+      min-width: 30px;
+      height: 30px;
+      border-radius: 50%;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      font-weight: 900;
+      font-size: 0.88rem;
+      background: rgba(51, 65, 85, 0.8);
+      color: var(--text);
+      flex-shrink: 0;
+    }
+    .rank-badge.gold {
+      background: linear-gradient(135deg, #fbbf24, #d97706);
+      color: #0b1120;
+      font-size: 1.05rem;
+      box-shadow: 0 0 10px rgba(251, 191, 36, 0.5);
+    }
+    .lb-ratio-pct {
+      font-size: 1.02rem;
+      font-weight: 900;
+      color: var(--accent);
+      text-align: right;
+    }
+    .leaderboard-item.first-place .lb-ratio-pct {
+      color: #fef08a;
+    }
+
     /* Pop-ups */
     .popup-overlay {
       position: fixed; inset: 0;
@@ -603,12 +672,20 @@
     <h1>Spotiquizz</h1>
     <p class="status">Le blind test familial connecté à Spotify Premium & Spotify Connect.</p>
 
-    <div id="recent-history-box" class="spotify-box" style="margin: 0.9rem 0; padding: 0.85rem; max-height: 230px; overflow-y: auto;">
-      <div style="font-size: 0.85rem; font-weight: 800; color: var(--accent); margin-bottom: 0.5rem;">
-        🕹️ 5 dernières parties jouées
+    <div id="recent-history-box" class="spotify-box" style="margin: 0.9rem 0; padding: 0.85rem;">
+      <div class="home-tabs">
+        <button type="button" id="tab-history" class="home-tab-btn active">🕹️ Historique</button>
+        <button type="button" id="tab-leaderboard" class="home-tab-btn">🏆 Classement</button>
       </div>
-      <div id="recent-history-list">
-        <span class="status" style="margin:0;">Chargement de l'historique...</span>
+      <div id="panel-history" style="max-height: 210px; overflow-y: auto;">
+        <div id="recent-history-list">
+          <span class="status" style="margin:0;">Chargement de l'historique...</span>
+        </div>
+      </div>
+      <div id="panel-leaderboard" class="hidden" style="max-height: 210px; overflow-y: auto;">
+        <div id="leaderboard-list">
+          <span class="status" style="margin:0;">Chargement du classement...</span>
+        </div>
       </div>
     </div>
 
@@ -1325,6 +1402,7 @@
       }
 
       renderSavedProfiles();
+      renderLeaderboard();
       if (!document.getElementById("profile-manager-popup").classList.contains("hidden")) {
         renderProfileManagerList();
       }
@@ -1340,15 +1418,18 @@
       try {
         const norm = normalizePlayerKeyName(name);
         const matches = sharedPlayersCache.filter(p => normalizePlayerKeyName(p.name) === norm);
+        const existing = matches[0] || {};
         const payload = {
           name: name.trim(),
           avatar: avatar || PRESET_AVATARS[0],
           photoUrl: photoUrl || null,
+          totalCorrect: existing.totalCorrect || 0,
+          totalWrong: existing.totalWrong || 0,
           lastPlayedAt: Date.now()
         };
         if (matches.length) {
           const primaryKey = matches[0].key;
-          await set(ref(db, `sharedPlayers/${primaryKey}`), payload);
+          await update(ref(db, `sharedPlayers/${primaryKey}`), payload);
           if (matches.length > 1) {
             const cleanup = {};
             matches.slice(1).forEach(dup => { cleanup[`sharedPlayers/${dup.key}`] = null; });
@@ -1359,6 +1440,94 @@
         }
       } catch (e) {}
     }
+
+    async function recordPlayerAnswerStats(playersList) {
+      try {
+        for (const p of playersList) {
+          const name = (p?.name || "").trim();
+          const addCorrect = p?.correctCount || 0;
+          const addWrong = p?.wrongCount || 0;
+          if (!name || (addCorrect === 0 && addWrong === 0)) continue;
+          const norm = normalizePlayerKeyName(name);
+          const match = sharedPlayersCache.find(sp => normalizePlayerKeyName(sp.name) === norm);
+          if (match) {
+            await update(ref(db, `sharedPlayers/${match.key}`), {
+              totalCorrect: (match.totalCorrect || 0) + addCorrect,
+              totalWrong: (match.totalWrong || 0) + addWrong,
+              lastPlayedAt: Date.now()
+            });
+          } else {
+            await set(push(ref(db, "sharedPlayers")), {
+              name,
+              avatar: p.avatar || PRESET_AVATARS[0],
+              photoUrl: p.photoUrl || null,
+              totalCorrect: addCorrect,
+              totalWrong: addWrong,
+              lastPlayedAt: Date.now()
+            });
+          }
+        }
+      } catch (e) {}
+    }
+
+    function renderLeaderboard() {
+      const listEl = document.getElementById("leaderboard-list");
+      if (!listEl) return;
+      if (!sharedPlayersCache.length) {
+        listEl.innerHTML = `<span class="status" style="margin:0;">Aucun profil enregistré pour l'instant.</span>`;
+        return;
+      }
+
+      const ranked = sharedPlayersCache.map(p => {
+        const correct = p.totalCorrect || 0;
+        const wrong = p.totalWrong || 0;
+        const total = correct + wrong;
+        const pct = total > 0 ? Math.round((correct / total) * 100) : 0;
+        return { ...p, correct, wrong, total, pct };
+      }).sort((a, b) => {
+        if (b.pct !== a.pct) return b.pct - a.pct;
+        if (b.correct !== a.correct) return b.correct - a.correct;
+        return a.name.localeCompare(b.name);
+      });
+
+      listEl.innerHTML = ranked.map((p, idx) => {
+        const isFirst = idx === 0 && p.total > 0;
+        const badge = isFirst
+          ? `<span class="rank-badge gold" title="Meilleur ratio">🏆</span>`
+          : `<span class="rank-badge">${idx + 1}</span>`;
+        const detailsTxt = p.total > 0
+          ? `${p.correct} ✅ / ${p.wrong} ❌ (${p.total} rép.)`
+          : `Aucune réponse enregistrée`;
+
+        return `
+          <div class="leaderboard-item ${isFirst ? "first-place" : ""}">
+            <div style="display:flex; align-items:center; gap:0.55rem; min-width:0;">
+              ${badge}
+              ${renderAvatarHTML(p.avatar, p.photoUrl)}
+              <div style="text-align:left; min-width:0;">
+                <div class="saved-pl-title" style="white-space:nowrap; overflow:hidden; text-overflow:ellipsis;">${p.name}</div>
+                <div class="saved-pl-meta">${detailsTxt}</div>
+              </div>
+            </div>
+            <div class="lb-ratio-pct">${p.total > 0 ? `${p.pct}%` : "—"}</div>
+          </div>
+        `;
+      }).join("");
+    }
+
+    document.getElementById("tab-history").onclick = () => {
+      document.getElementById("tab-history").classList.add("active");
+      document.getElementById("tab-leaderboard").classList.remove("active");
+      document.getElementById("panel-history").classList.remove("hidden");
+      document.getElementById("panel-leaderboard").classList.add("hidden");
+    };
+    document.getElementById("tab-leaderboard").onclick = () => {
+      document.getElementById("tab-leaderboard").classList.add("active");
+      document.getElementById("tab-history").classList.remove("active");
+      document.getElementById("panel-leaderboard").classList.remove("hidden");
+      document.getElementById("panel-history").classList.add("hidden");
+      renderLeaderboard();
+    };
 
     const DEFAULT_TRACKS = [
       { title: "Blinding Lights", artist: "The Weeknd", uri: null, cover: null, durationMs: null },
@@ -2753,6 +2922,15 @@
 
       showView("soloEnd");
 
+      recordPlayerAnswerStats([
+        {
+          name: soloPlayerName,
+          avatar: soloSelectedAvatar,
+          photoUrl: soloSelectedPhotoDataUrl,
+          correctCount: soloCorrectCount,
+          wrongCount: soloWrongCount
+        }
+      ]).catch(() => {});
       updatePlaylistStats(
         [{ name: soloPlayerName, score: soloScore }],
         { isSolo: true, roundsCount: soloTracks.length }
@@ -3274,6 +3452,7 @@
         renderScoreboard("final-scoreboard", Object.values(latestPlayers));
         showView("podium");
         update(ref(db, `rooms/${currentRoom}`), { state: "finished" }).catch(() => {});
+        recordPlayerAnswerStats(Object.values(latestPlayers)).catch(() => {});
         updatePlaylistStats(latestPlayers).catch(() => {});
       } else {
         await launchRound();
