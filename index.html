@@ -1016,7 +1016,7 @@
           <option value="buzzer">🚨 Duel / Buzzer (Mort subite)</option>
         </select>
         <div id="play-mode-desc" class="mode-desc-box">
-          Tous les joueurs répondent en même temps sur leur téléphone. Plus vous répondez vite, plus vous marquez de points !
+          Tous les joueurs répondent en même temps sur leur téléphone. 1000 pts par bonne réponse + 100 pts bonus dès 2 bonnes réponses d'affilée !
         </div>
       </div>
     </div>
@@ -1922,7 +1922,7 @@
     let playMode = "classic"; // "classic" | "buzzer"
 
     const PLAY_MODE_DESCS = {
-      classic: "Tous les joueurs répondent en même temps sur leur téléphone. Plus vous répondez vite, plus vous marquez de points !",
+      classic: "Tous les joueurs répondent en même temps sur leur téléphone. 1000 pts par bonne réponse + 100 pts bonus dès 2 bonnes réponses d'affilée !",
       buzzer: "⚡ Mort subite : un gros bouton Buzzer s'affiche. Le premier qui appuie bloque les autres ! S'il a bon, il rafle les points ; s'il se trompe, il est bloqué pour cette manche et le buzzer se rouvre pour les autres."
     };
     document.getElementById("select-play-mode").onchange = (e) => {
@@ -3288,7 +3288,7 @@
             soloBadStreak = 0;
             soloCorrectCount++;
             soloTotalReaction += reactionTime;
-            const basePts = Math.max(100, Math.round(1000 - reactionTime * (700 / soloDuration)));
+            const basePts = 1000;
             const bonus = soloGoodStreak >= 2 ? 100 : 0;
             earnedPoints = basePts + bonus;
             sfx.correct();
@@ -3954,7 +3954,7 @@
             badStreak = 0;
             correctCount++;
             totalReactionTime += reactionTime;
-            const basePts = Math.max(100, Math.round(1000 - reactionTime * (700 / dur)));
+            const basePts = 1000;
             const bonus = goodStreak >= 2 ? 100 : 0;
             earnedPoints = basePts + bonus;
             sfx.correct();
