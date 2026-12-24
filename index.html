@@ -1508,6 +1508,29 @@
       return valid[Math.floor(Math.random() * valid.length)];
     }
 
+    function pickReplacementTrack(sourceTracks, currentList, excludeTrack = null) {
+      if (!Array.isArray(sourceTracks) || sourceTracks.length === 0) return excludeTrack;
+      const usedUris = new Set(
+        currentList.map(t => t?.uri || `${t?.title || ""}|${t?.artist || ""}`)
+      );
+      const excludeKey = excludeTrack?.uri || `${excludeTrack?.title || ""}|${excludeTrack?.artist || ""}`;
+      usedUris.add(excludeKey);
+
+      const candidates = sourceTracks.filter(
+        t => !usedUris.has(t?.uri || `${t?.title || ""}|${t?.artist || ""}`)
+      );
+      if (candidates.length) {
+        return candidates[Math.floor(Math.random() * candidates.length)];
+      }
+      const fallback = sourceTracks.filter(
+        t => (t?.uri || `${t?.title || ""}|${t?.artist || ""}`) !== excludeKey
+      );
+      if (fallback.length) {
+        return fallback[Math.floor(Math.random() * fallback.length)];
+      }
+      return sourceTracks[Math.floor(Math.random() * sourceTracks.length)];
+    }
+
     function buildRoundTrackList(sourceTracks, count) {
       if (!Array.isArray(sourceTracks) || sourceTracks.length === 0) return [];
       const target = Math.max(1, parseInt(count, 10) || 1);
@@ -2894,9 +2917,16 @@
     document.getElementById("btn-solo-skip-no-sound").onclick = () => {
       stopSoloTimers();
       soloAnswered = true;
+      soloPaused = false;
       soloPopupCallback = null;
       document.getElementById("result-popup").classList.add("hidden");
-      advanceSoloRound();
+
+      const currentTrack = soloTracks[soloIndex];
+      const replacementCurrent = pickReplacementTrack(soloSourceTracks, soloTracks, currentTrack);
+      if (replacementCurrent) {
+        soloTracks[soloIndex] = replacementCurrent;
+      }
+      launchSoloRound();
     };
 
     async function startSoloGame() {
@@ -3242,19 +3272,14 @@
     document.getElementById("btn-skip-no-sound").onclick = async () => {
       clearTimeout(autoNextTimer);
       clearInterval(countdownInterval);
-      roundRevealed = true;
-      roundIndex++;
-      if (roundIndex >= gameTracks.length) {
-        sfx.fanfare();
-        updateQuizNameBadges(activePlaylistLabel);
-        document.getElementById("host-summary").innerHTML = buildSummaryHTML(latestPlayers);
-        renderScoreboard("final-scoreboard", Object.values(latestPlayers));
-        showView("podium");
-        update(ref(db, `rooms/${currentRoom}`), { state: "finished" }).catch(() => {});
-        updatePlaylistStats(latestPlayers).catch(() => {});
-      } else {
-        await launchRound();
+      roundRevealed = false;
+
+      const currentTrack = gameTracks[roundIndex];
+      const replacement = pickReplacementTrack(playlistTracks, gameTracks, currentTrack);
+      if (replacement) {
+        gameTracks[roundIndex] = replacement;
       }
+      await launchRound();
     };
 
     async function leavePlayerGame() {
