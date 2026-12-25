@@ -800,6 +800,10 @@
       background: linear-gradient(135deg, #ec4899, #8b5cf6, #38bdf8);
       box-shadow: 0 0 46px rgba(168, 85, 247, 0.9), 0 0 24px rgba(56, 189, 248, 0.75);
     }
+    .combo-banner.tier-15 {
+      background: linear-gradient(135deg, #22d3ee, #3b82f6, #a855f7, #f472b6);
+      box-shadow: 0 0 54px rgba(56, 189, 248, 0.95), 0 0 28px rgba(244, 114, 182, 0.8);
+    }
     .combo-banner.tier-20 {
       background: linear-gradient(135deg, #fbbf24, #f59e0b, #fef08a, #ea580c);
       color: #1e1b4b;
@@ -834,6 +838,10 @@
     .popup-box.combo-glow-10 {
       border-color: #38bdf8 !important;
       box-shadow: 0 0 55px rgba(168, 85, 247, 0.92), 0 0 28px rgba(56, 189, 248, 0.85) !important;
+    }
+    .popup-box.combo-glow-15 {
+      border-color: #67e8f9 !important;
+      box-shadow: 0 0 62px rgba(56, 189, 248, 0.95), 0 0 32px rgba(168, 85, 247, 0.9) !important;
     }
     .popup-box.combo-glow-20 {
       border-color: #fef08a !important;
@@ -1301,6 +1309,7 @@
           • <strong>Série (dès 2 d'affilée) :</strong> +100 pts / manche<br />
           • <strong>🔥 5 d'affilée (COMBO BONUS) :</strong> +200 pts<br />
           • <strong>🚀 10 d'affilée (SUPER COMBO) :</strong> +500 pts<br />
+          • <strong>✝️ 15 d'affilée (COMBO DU MESSIE) :</strong> +700 pts<br />
           • <strong>👑 20 d'affilée (COMBO DIEU VIVANT) :</strong> +1 000 pts
         </div>
       </div>
@@ -2575,16 +2584,19 @@
 
     function triggerComboFX(streak) {
       if (streak < 5) return;
-      const tier = streak >= 20 ? 20 : streak >= 10 ? 10 : 5;
+      const tier = streak >= 20 ? 20 : streak >= 15 ? 15 : streak >= 10 ? 10 : 5;
       const label = tier === 20
         ? "👑 COMBO DIEU VIVANT ! +1 000 pts"
-        : tier === 10
-          ? "🚀 SUPER COMBO ! +500 pts"
-          : "🔥 COMBO BONUS ! +200 pts";
+        : tier === 15
+          ? "✝️ COMBO DU MESSIE ! +700 pts"
+          : tier === 10
+            ? "🚀 SUPER COMBO ! +500 pts"
+            : "🔥 COMBO BONUS ! +200 pts";
 
       // Vibration renforcée sur mobile
       if (navigator.vibrate) {
         if (tier === 20) navigator.vibrate([140, 60, 140, 60, 260]);
+        else if (tier === 15) navigator.vibrate([130, 55, 130, 55, 220]);
         else if (tier === 10) navigator.vibrate([120, 50, 180]);
         else navigator.vibrate([100, 40, 120]);
       }
@@ -2607,10 +2619,12 @@
       layer.className = "combo-fx-layer";
       const colors = tier === 20
         ? ["#fef08a", "#fbbf24", "#f59e0b", "#ffffff", "#fb923c"]
-        : tier === 10
-          ? ["#38bdf8", "#a855f7", "#ec4899", "#fef08a", "#22c55e"]
-          : ["#fbbf24", "#f97316", "#fde047", "#ffffff"];
-      const count = tier === 20 ? 90 : tier === 10 ? 60 : 35;
+        : tier === 15
+          ? ["#67e8f9", "#38bdf8", "#ffffff", "#c084fc", "#f472b6"]
+          : tier === 10
+            ? ["#38bdf8", "#a855f7", "#ec4899", "#fef08a", "#22c55e"]
+            : ["#fbbf24", "#f97316", "#fde047", "#ffffff"];
+      const count = tier === 20 ? 90 : tier === 15 ? 75 : tier === 10 ? 60 : 35;
 
       for (let i = 0; i < count; i++) {
         const piece = document.createElement("div");
@@ -2632,6 +2646,7 @@
       const box = document.getElementById("result-popup-box");
       soloPopupCallback = onClose;
       const comboGlow = isRight && goodStreak === 20 ? " combo-glow-20"
+        : isRight && goodStreak === 15 ? " combo-glow-15"
         : isRight && goodStreak === 10 ? " combo-glow-10"
         : isRight && goodStreak === 5 ? " combo-glow-5"
         : "";
@@ -2648,6 +2663,10 @@
         streakEl.classList.add("combo-epic");
         streakEl.textContent = `👑 COMBO DIEU VIVANT ! 20 d'affilée (+100 pts série + 1000 pts bonus)`;
         triggerComboFX(20);
+      } else if (isRight && goodStreak === 15) {
+        streakEl.classList.add("combo-epic");
+        streakEl.textContent = `✝️ COMBO DU MESSIE ! 15 d'affilée (+100 pts série + 700 pts bonus)`;
+        triggerComboFX(15);
       } else if (isRight && goodStreak === 10) {
         streakEl.classList.add("combo-epic");
         streakEl.textContent = `🚀 SUPER COMBO ! 10 d'affilée (+100 pts série + 500 pts bonus)`;
@@ -3565,6 +3584,7 @@
             const streakBonus = soloGoodStreak >= 2 ? 100 : 0;
             const comboBonus =
               soloGoodStreak === 20 ? 1000 :
+              soloGoodStreak === 15 ? 700 :
               soloGoodStreak === 10 ? 500 :
               soloGoodStreak === 5 ? 200 : 0;
             earnedPoints = basePts + streakBonus + comboBonus;
@@ -4249,6 +4269,7 @@
             const streakBonus = goodStreak >= 2 ? 100 : 0;
             const comboBonus =
               goodStreak === 20 ? 1000 :
+              goodStreak === 15 ? 700 :
               goodStreak === 10 ? 500 :
               goodStreak === 5 ? 200 : 0;
             earnedPoints = basePts + streakBonus + comboBonus;
