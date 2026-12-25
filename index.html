@@ -1193,6 +1193,16 @@
       <h2>Prêt !</h2>
       <p class="status">Salon : <strong id="player-room-display">----</strong></p>
       <p>En attente du lancement par l'hôte...</p>
+      <div class="spotify-box" style="margin: 1rem 0 0; text-align: left; border-color: rgba(56, 189, 248, 0.35); background: rgba(15, 23, 42, 0.78);">
+        <div style="font-size: 0.88rem; font-weight: 800; color: var(--accent); margin-bottom: 0.45rem;">📋 Règles de points</div>
+        <div style="font-size: 0.84rem; line-height: 1.5; color: #e2e8f0;">
+          • <strong>Bonne réponse :</strong> 1 000 pts<br />
+          • <strong>Série (dès 2 d'affilée) :</strong> +100 pts / manche<br />
+          • <strong>🔥 5 d'affilée (COMBO BONUS) :</strong> +200 pts<br />
+          • <strong>🚀 10 d'affilée (SUPER COMBO) :</strong> +500 pts<br />
+          • <strong>👑 20 d'affilée (COMBO DIEU VIVANT) :</strong> +1 000 pts
+        </div>
+      </div>
     </div>
 
     <div id="player-quiz" class="hidden">
@@ -2475,8 +2485,14 @@
 
       const streakEl = document.getElementById("popup-streak");
       streakEl.classList.remove("hidden", "bad");
-      if (isRight && GOOD_STREAK_MSGS[goodStreak]) {
-        streakEl.textContent = `🔥 ${goodStreak} d'affilée : ${GOOD_STREAK_MSGS[goodStreak]}`;
+      if (isRight && goodStreak === 20) {
+        streakEl.textContent = `👑 COMBO DIEU VIVANT ! 20 d'affilée (+100 pts série + 1000 pts bonus)`;
+      } else if (isRight && goodStreak === 10) {
+        streakEl.textContent = `🚀 SUPER COMBO ! 10 d'affilée (+100 pts série + 500 pts bonus)`;
+      } else if (isRight && goodStreak === 5) {
+        streakEl.textContent = `🔥 COMBO BONUS ! 5 d'affilée (+100 pts série + 200 pts bonus)`;
+      } else if (isRight && GOOD_STREAK_MSGS[goodStreak]) {
+        streakEl.textContent = `🔥 ${goodStreak} d'affilée : ${GOOD_STREAK_MSGS[goodStreak]} (+100 pts bonus)`;
       } else if (isRight && goodStreak >= 2) {
         streakEl.textContent = `🔥 Série de ${goodStreak} bonnes réponses d'affilée ! (+100 pts bonus)`;
       } else if (!isRight && BAD_STREAK_MSGS[badStreak]) {
@@ -3381,8 +3397,12 @@
             soloCorrectCount++;
             soloTotalReaction += reactionTime;
             const basePts = 1000;
-            const bonus = soloGoodStreak >= 2 ? 100 : 0;
-            earnedPoints = basePts + bonus;
+            const streakBonus = soloGoodStreak >= 2 ? 100 : 0;
+            const comboBonus =
+              soloGoodStreak === 20 ? 1000 :
+              soloGoodStreak === 10 ? 500 :
+              soloGoodStreak === 5 ? 200 : 0;
+            earnedPoints = basePts + streakBonus + comboBonus;
             sfx.correct();
             if (navigator.vibrate) navigator.vibrate(180);
           } else {
@@ -4061,8 +4081,12 @@
             correctCount++;
             totalReactionTime += reactionTime;
             const basePts = 1000;
-            const bonus = goodStreak >= 2 ? 100 : 0;
-            earnedPoints = basePts + bonus;
+            const streakBonus = goodStreak >= 2 ? 100 : 0;
+            const comboBonus =
+              goodStreak === 20 ? 1000 :
+              goodStreak === 10 ? 500 :
+              goodStreak === 5 ? 200 : 0;
+            earnedPoints = basePts + streakBonus + comboBonus;
             sfx.correct();
             if (navigator.vibrate) navigator.vibrate(180);
           } else {
