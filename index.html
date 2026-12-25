@@ -1031,8 +1031,22 @@
     </div>
 
     <div class="spotify-box" style="text-align:left; margin:0.75rem 0;">
-      <label for="solo-select-playlist" style="font-size:0.8rem; color:var(--muted); font-weight:700; display:block;">Playlist</label>
-      <select id="solo-select-playlist">
+      <div style="font-size:0.85rem; font-weight:800; color:var(--accent); margin-bottom:0.45rem;">👨‍👩‍👧‍👦 Bibliothèque familiale par thème</div>
+
+      <div style="display:flex; gap:0.4rem; margin-bottom:0.55rem; flex-wrap:wrap;">
+        <button type="button" id="btn-solo-mix-all" class="small-btn solo-btn" style="flex:1;">
+          🔀 Mix Aléatoire (Toutes)
+        </button>
+        <button type="button" id="btn-solo-surprise" class="small-btn secondary" style="flex:1; border-color:var(--accent); color:var(--accent);">
+          🎲 Playlist Surprise (Ordi)
+        </button>
+      </div>
+
+      <div id="solo-theme-filter-bar" class="theme-filter-bar"></div>
+      <div id="solo-saved-playlists-list" style="max-height:260px; overflow-y:auto; padding-right:0.2rem;"></div>
+
+      <label for="solo-select-playlist" style="font-size:0.78rem; color:var(--muted); font-weight:700; display:block; margin-top:0.55rem;">Sélection rapide (liste déroulante)</label>
+      <select id="solo-select-playlist" style="margin-bottom:0.25rem;">
         <option value="__DEFAULT__">🎵 Démo par défaut (5 titres)</option>
       </select>
       <div id="solo-playlist-meta" class="status" style="margin:0.2rem 0 0;"></div>
@@ -2142,6 +2156,7 @@
     let pendingPlaylistUrl = "";
     let sharedPlaylistsCache = [];
     let selectedThemeFilter = "ALL";
+    let soloSelectedThemeFilter = "ALL";
     let editingPlaylistKey = null;
 
     let spotifyToken = localStorage.getItem("spotify_access_token") || null;
@@ -2417,6 +2432,7 @@
         sel.value = activePlaylistKey;
       }
       updateSoloPlaylistMeta();
+      renderSoloSharedPlaylists();
     }
 
     function updateSoloPlaylistMeta() {
@@ -2444,7 +2460,133 @@
       metaEl.textContent = `Jouée ${pl.playCount || 0} fois${recTxt}`;
     }
 
-    document.getElementById("solo-select-playlist").onchange = updateSoloPlaylistMeta;
+    function renderSoloThemeFilterBar() {
+      const bar = document.getElementById("solo-theme-filter-bar");
+      if (!bar) return;
+      const themes = [...new Set(sharedPlaylistsCache.map(pl => (pl.theme || "Famille").trim() || "Famille"))];
+      if (!themes.length) {
+        bar.innerHTML = "";
+        return;
+      }
+      const allBtn = document.createElement("button");
+      allBtn.type = "button";
+      allBtn.className = `theme-chip ${soloSelectedThemeFilter === "ALL" ? "active" : ""}`;
+      allBtn.innerHTML = `<span class="theme-icon">🎶</span><span>Tous (${sharedPlaylistsCache.length})</span>`;
+      allBtn.onclick = () => { soloSelectedThemeFilter = "ALL"; renderSoloSharedPlaylists(); };
+      bar.innerHTML = "";
+      bar.appendChild(allBtn);
+
+      themes.forEach((th) => {
+        const col = getThemeColor(th);
+        const icon = getThemeIcon(th);
+        const btn = document.createElement("button");
+        btn.type = "button";
+        btn.className = `theme-chip ${soloSelectedThemeFilter === th ? "active" : ""}`;
+        btn.style.borderColor = col.hex;
+        btn.style.background = col.bg;
+        btn.innerHTML = `<span class="theme-icon">${icon}</span><span>${th}</span>`;
+        btn.onclick = () => {
+          soloSelectedThemeFilter = soloSelectedThemeFilter === th ? "ALL" : th;
+          renderSoloSharedPlaylists();
+        };
+        bar.appendChild(btn);
+      });
+    }
+
+    function renderSoloSharedPlaylists() {
+      renderSoloThemeFilterBar();
+      const listEl = document.getElementById("solo-saved-playlists-list");
+      const sel = document.getElementById("solo-select-playlist");
+      if (!listEl) return;
+
+      const filtered = soloSelectedThemeFilter === "ALL"
+        ? sharedPlaylistsCache
+        : sharedPlaylistsCache.filter(pl => ((pl.theme || "Famille").trim() || "Famille") === soloSelectedThemeFilter);
+
+      if (!filtered.length) {
+        listEl.innerHTML = `<p class="status" style="margin:0.2rem 0;">Aucune playlist dans ce thème.</p>`;
+        return;
+      }
+
+      const grouped = new Map();
+      filtered.forEach((pl) => {
+        const themeName = (pl.theme || "Famille").trim() || "Famille";
+        if (!grouped.has(themeName)) grouped.set(themeName, []);
+        grouped.get(themeName).push(pl);
+      });
+
+      const currentVal = sel ? sel.value : "";
+      listEl.innerHTML = "";
+      grouped.forEach((items, themeName) => {
+        const col = getThemeColor(themeName);
+        const icon = getThemeIcon(themeName);
+        const block = document.createElement("div");
+        block.className = "theme-group-block";
+        block.style.background = col.bg;
+        block.style.borderColor = col.hex;
+        block.style.borderLeftColor = col.hex;
+
+        block.innerHTML = `
+          <div class="theme-group-header" style="color:${col.hex}">
+            <span style="display:inline-flex; align-items:center; gap:0.4rem;"><span class="theme-icon">${icon}</span><span>${themeName}</span></span>
+            <span style="opacity:0.85;">${items.length}</span>
+          </div>
+        `;
+
+        items.forEach((pl) => {
+          const tracks = Array.isArray(pl.tracks) ? pl.tracks : [];
+          if (tracks.length < 4) return;
+          const isActive = currentVal === pl.key;
+          const authorTxt = pl.addedBy ? ` • par ${pl.addedBy}` : "";
+          const playCount = pl.playCount || 0;
+          const playedTxt = playCount > 0 ? ` • Jouée ${playCount} fois` : ` • Jamais jouée`;
+          const recordTxt = (pl.recordScore || 0) > 0
+            ? `<div class="saved-pl-meta" style="color:#fef08a; font-weight:700;">🏆 Record : ${pl.recordScore} pts (${pl.recordHolder || "?"})</div>`
+            : "";
+
+          const row = document.createElement("div");
+          row.className = `saved-pl-item ${isActive ? "is-active" : ""}`;
+          if (isActive) row.style.borderColor = col.hex;
+          row.innerHTML = `
+            <div>
+              <div class="saved-pl-title">${isActive ? "🎧 " : ""}${pl.name}${isActive ? '<span class="active-pl-badge">✓ Sélectionnée</span>' : ''}</div>
+              <div class="saved-pl-meta">${tracks.length} titres${authorTxt}${playedTxt}</div>
+              ${recordTxt}
+            </div>
+            <div style="display:flex; gap:0.3rem; flex-wrap:wrap; justify-content:flex-end;">
+              <button type="button" class="small-btn" data-solo-use="${pl.key}">${isActive ? "Active" : "Choisir"}</button>
+            </div>
+          `;
+          row.querySelector(`[data-solo-use="${pl.key}"]`).onclick = () => {
+            if (sel) sel.value = pl.key;
+            updateSoloPlaylistMeta();
+            renderSoloSharedPlaylists();
+          };
+          block.appendChild(row);
+        });
+
+        listEl.appendChild(block);
+      });
+    }
+
+    document.getElementById("solo-select-playlist").onchange = () => {
+      updateSoloPlaylistMeta();
+      renderSoloSharedPlaylists();
+    };
+
+    document.getElementById("btn-solo-mix-all").onclick = () => {
+      const sel = document.getElementById("solo-select-playlist");
+      if (sel) sel.value = "__MIX_ALL__";
+      updateSoloPlaylistMeta();
+      renderSoloSharedPlaylists();
+    };
+
+    document.getElementById("btn-solo-surprise").onclick = () => {
+      const sel = document.getElementById("solo-select-playlist");
+      if (sel) sel.value = "__SURPRISE__";
+      updateSoloPlaylistMeta();
+      renderSoloSharedPlaylists();
+    };
 
     onValue(ref(db, "sharedPlaylists"), (snap) => {
       const val = snap.val() || {};
